@@ -370,6 +370,31 @@ st15_6: DB "> Cross-checking ",1,". Wait.",0
 st15_7: DB "> Your file disagrees with ",1,".",0
 
 ; =============================================================
+; GUARDED-TOPIC DEFLECTIONS — what a subject says on a topic it will
+; not discuss (see roll_guarded_topics). Humans and androids share these,
+; so they must give nothing away: no machine words, no telling emotion.
+; =============================================================
+guard_ptrs:
+    DW gd_0, gd_1, gd_2, gd_3, gd_4, gd_5, gd_6, gd_7
+    DW gd_8, gd_9, gd_10, gd_11, gd_12, gd_13, gd_14, gd_15
+gd_0:  DB "I would rather not talk about that.",0
+gd_1:  DB "Next question.",0
+gd_2:  DB "Not that. Ask me something else.",0
+gd_3:  DB "I am not answering that.",0
+gd_4:  DB "Can we skip this one?",0
+gd_5:  DB "Why do you want to know?",0
+gd_6:  DB "No comment.",0
+gd_7:  DB "I have nothing to say about that.",0
+gd_8:  DB "That is private.",0
+gd_9:  DB "Move on, please.",0
+gd_10: DB "That is not your business.",0
+gd_11: DB "I do not see why that matters.",0
+gd_12: DB "I will not answer that.",0
+gd_13: DB "Ask me about something else.",0
+gd_14: DB "I would prefer not to say.",0
+gd_15: DB "Not today.",0
+
+; =============================================================
 ; Gauge and UI label strings
 ; =============================================================
 str_pupil:      DB "PUPIL",0

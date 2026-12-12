@@ -119,6 +119,8 @@ Each question is built from a template plus a noun and a detail for the chosen t
 - **Base pool** — [`src/core/dialogue_base.asm`](src/core/dialogue_base.asm), 12 human and 12 android lines per topic. Humans sound like people; androids use machine words.
 - **Hard pool** — [`src/core/dialogue_hard.asm`](src/core/dialogue_hard.asm), 8 of each per topic. Humans are guarded, tired or curt; androids fake feeling and give themselves away by how they do it (borrowed memories, feelings named rather than felt, too-tidy lists, exact numbers, checking the answer was right).
 
+From level 6, each subject also **guards** some topics: asked about one, they deflect with a line either type could say ("Next question.", "That is private."), so the player has to try another topic, though the gauges still react. MEMORY is guarded by three androids in four (implanted memories hold up, as with Rachael) and one human in two; levels 11–20 add one more guarded topic and levels 21–24 two. See `roll_guarded_topics` in [`src/core/question.asm`](src/core/question.asm).
+
 The hard pool is used for none of the replies in levels 1–5, then a quarter, half, three quarters and all of them in each later block of five levels. The rules are written at the top of `dialogue_base.asm`; a human line must never use machine words, or the text stops being a fair clue. `make check` enforces that and checks every line, with every noun and detail it can be given, fits the text panel.
 
 ## Photofit faces

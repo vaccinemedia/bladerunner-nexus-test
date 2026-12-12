@@ -605,6 +605,21 @@ select_and_build_response:
 .sr_tier_clamped:
     ld c, a                            ; C = tier 0..4
 
+    ; A topic this subject guards gets a deflection, whatever the tier.
+    call sr_icon
+    inc a
+    ld b, a
+    ld hl, (guard_mask)
+.sr_guard_bit:
+    dec b
+    jr z, .sr_guard_test
+    srl h
+    rr l
+    jr .sr_guard_bit
+.sr_guard_test:
+    bit 0, l
+    jr nz, .sr_guarded
+
     ; Roll 0..3. If roll < tier, pick from the hard pool this turn.
     call rng_tick
     and 3
@@ -673,6 +688,18 @@ select_and_build_response:
     ld de, hard_response_ptrs
     add hl, de
     ld a, BANK_HARD
+    jr fetch_template
+
+; ---- Guarded topic: guard_ptrs[0..15], the same lines for both types ----
+.sr_guarded:
+    call rng_tick
+    and 15
+    add a, a
+    ld l, a
+    ld h, 0
+    ld de, guard_ptrs
+    add hl, de
+    ld a, BANK_HOME
     ; fall through
 
 ; A = bank holding the pool, HL = address of the line's DW in that bank.
@@ -707,6 +734,72 @@ sr_icon:
     ret
 
 tmpl_buf:      DS TMPL_MAX
+
+; ================================================================
+; Pick the topics this subject will not talk about (guard_mask bit n =
+; icon n). From level 6, MEMORY is guarded by three androids in four
+; (implanted memories hold up) and one human in two; levels 11-20 add
+; one more of the first 12 topics, levels 21-25 two. A deflection says
+; nothing about the subject, so the player has to try another topic;
+; the gauges still react as usual. Never on the mirror level.
+; ================================================================
+roll_guarded_topics:
+    ld hl, 0
+    ld (guard_mask), hl
+    ld a, (level_num)
+    cp MIRROR_LEVEL
+    ret z
+    ld a, (current_subject + SUBJ_DIFFICULTY)
+    cp 2
+    ret c
+    ld c, a                            ; C = difficulty 2..5
+    call rng_tick
+    ld b, a
+    ld a, (current_subject + SUBJ_TYPE)
+    or a
+    ld a, b
+    jr z, .rg_human
+    and 3                              ; android: guarded unless 0
+    jr .rg_mem
+.rg_human:
+    and 1                              ; human: guarded if 1
+.rg_mem:
+    jr z, .rg_extra
+    ld hl, 1
+    ld (guard_mask), hl
+.rg_extra:
+    ld a, c
+    sub 2
+    ret z                              ; difficulty 2: MEMORY only
+    inc a
+    srl a
+    ld b, a                            ; 1 extra at difficulty 3-4, 2 at 5
+.rg_next:
+    push bc
+.rg_pick:
+    call rng_tick
+    and 15
+    jr z, .rg_pick                     ; MEMORY is rolled above
+    cp 12
+    jr nc, .rg_pick                    ; not REPEAT, DEEPER, STOP, FILE
+    ld b, a
+    ld hl, 1
+.rg_shift:
+    add hl, hl
+    djnz .rg_shift
+    ld de, (guard_mask)
+    ld a, l
+    or e
+    ld l, a
+    ld a, h
+    or d
+    ld h, a
+    ld (guard_mask), hl
+    pop bc
+    djnz .rg_next
+    ret
+
+guard_mask:    DW 0
 
 sr_subj_type:  DB 0
 

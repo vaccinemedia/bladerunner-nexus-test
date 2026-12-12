@@ -1,7 +1,8 @@
 """Ask questions in a running build and check every reply the game prints
 against the source: at the first subject's difficulty every reply must be a
 base-pool line for the subject's real type; with the difficulty forced to
-the top tier, every reply must be a hard-pool line.
+the top tier, every reply must be a hard-pool line; with every topic
+guarded, every reply must be a deflection.
 Usage: python3 tools/emu/dialogue.py [v1|v2|next] [asks per phase] [port]"""
 import os, re, sys, time
 from zrcp import boot, symbols
@@ -30,6 +31,7 @@ def pool(prefix, t):
 
 
 POOLS = {(p, t): pool(p, t) for p in ("ir", "hr") for t in "ha"}
+POOLS[("gd", "h")] = POOLS[("gd", "a")] = {v for k, v in strings.items() if re.match(r"gd_\d+$", k)}
 
 build = sys.argv[1] if len(sys.argv) > 1 else "next"
 asks = int(sys.argv[2]) if len(sys.argv) > 2 else 20
@@ -44,9 +46,12 @@ try:
         key(" "); time.sleep(0.5)
     human = z.rd(SYM["current_subject"])[0] == 0
     t_ = "ha"[not human]
-    for phase, prefix in (("base", "ir"), ("hard", "hr")):
+    z.cmd(f"write-memory {SYM['guard_mask']} 0 0")
+    for phase, prefix in (("base", "ir"), ("hard", "hr"), ("guarded", "gd")):
         if phase == "hard":
             z.cmd(f"write-memory {SYM['current_subject'] + SUBJ_DIFFICULTY} 5")
+        if phase == "guarded":
+            z.cmd(f"write-memory {SYM['guard_mask']} 255 255")
         ok = bad = 0
         for i in range(asks):
             for c in "qaop"[i % 4] * (i % 3 + 1) + " ":

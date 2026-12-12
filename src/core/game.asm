@@ -25,6 +25,7 @@ level_intro_frame:
     ld (is_mirror_level), a
     call mirror_setup_subject
 .li_no_mirror:
+    call roll_guarded_topics
 
     call use_custom_font
 
