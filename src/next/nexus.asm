@@ -1,7 +1,8 @@
 ; Nexus — ZX Spectrum Next, photofit faces. Builds out/nexus.nex.
 ; Memory map (16K banks, paged at #C000 through #7FFD as on the 128K): bank 5
 ; #4000 screen, low vars, strings, stack; bank 2 #8000 all code; bank 0 #C000
-; text and samples; bank 1 #C000 title picture; banks 6, 4, 3 photofit faces.
+; text and samples; bank 1 hard replies; banks 6, 4, 3 photofit faces; bank 7
+; base replies; banks 8-10 the Layer 2 title picture.
     OPT --zxnext
     DEVICE ZXSPECTRUMNEXT
     ORG #7fff
@@ -22,6 +23,8 @@ Entry:
     ld a, PLUS3_ROM_HIGH             ; with #7FFD bit 4: the 48K ROM (font)
     out (c), a
     call video_home_128
+    call layer2_init
+    call sound_ext_init
     call ay_mute
     call music_isr_setup
     ; A valid face before any subject has been picked: glitch effects can
@@ -41,6 +44,7 @@ Entry:
     ; dependent AKM player binary. Putting glitch/mirror here reclaims
     ; the 2.3 KB the removed sample data would have wasted as padding.
     INCLUDE "zx_sys.asm"
+    INCLUDE "layer2.asm"
     INCLUDE "draw.asm"
     INCLUDE "input.asm"
     INCLUDE "glitch.asm"
@@ -103,6 +107,7 @@ HomeDataEnd:
     ORG #6000
     INCLUDE "strings5.asm"
 str_vk_file: DB "VOIGHT-KAMPFF SUBJECT FILE",0
+title_l2_pal: INCBIN "title_l2.pal"
 
 GlitchStringsEnd:
 GlitchStringsLen EQU GlitchStringsEnd - GlitchStringsStart
@@ -113,16 +118,15 @@ GlitchStringsLen EQU GlitchStringsEnd - GlitchStringsStart
     DISPLAY "Bank 5 strings at #6000: ", /D, GlitchStringsLen, " bytes (free below stack ", /D, #7F80 - GlitchStringsEnd, ")"
 
 ; -----------------------------------------------------------------
-; Paged banks at #C000: title picture, then the photofit faces.
+; Paged banks at #C000: hard replies, then the photofit faces. The title
+; picture is a Layer 2 screen in banks 8-10.
 ; -----------------------------------------------------------------
     MMU 6 7, 1 * 2
     ORG #C000
-title_scr_data:
-    INCBIN "title.scr"
     INCLUDE "dialogue_hard.asm"
 TitleBankEnd:
     ASSERT TitleBankEnd <= #10000, "Bank 1 overflow"
-    DISPLAY "Bank 1 title + hard replies: ", /D, TitleBankEnd - #C000, " bytes (free ", /D, #10000 - TitleBankEnd, ")"
+    DISPLAY "Bank 1 hard replies: ", /D, TitleBankEnd - #C000, " bytes (free ", /D, #10000 - TitleBankEnd, ")"
     MMU 6 7, 6 * 2
     INCLUDE "photofit6.asm"
     DISPLAY "Photofit bank 6: ", /D, pf6.End - #C000, " bytes + buffers (free ", /D, #10000 - (pf6.attrs + PF_SH / 8 * PF_SW), ")"
@@ -138,6 +142,15 @@ TitleBankEnd:
 DialogueBankEnd:
     ASSERT DialogueBankEnd <= #10000, "Bank 7 overflow"
     DISPLAY "Bank 7 replies: ", /D, DialogueBankEnd - #C000, " bytes (free ", /D, #10000 - DialogueBankEnd, ")"
+    MMU 6 7, L2_BANK * 2
+    ORG #C000
+    INCBIN "title_l2.bin", 0, #4000
+    MMU 6 7, (L2_BANK + 1) * 2
+    ORG #C000
+    INCBIN "title_l2.bin", #4000, #4000
+    MMU 6 7, (L2_BANK + 2) * 2
+    ORG #C000
+    INCBIN "title_l2.bin", #8000, #4000
     MMU 6 7, 0 * 2
 
 ; The NEX loader puts every bank in place, maps bank 0 at #C000 and starts

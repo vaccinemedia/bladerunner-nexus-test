@@ -18,9 +18,11 @@ page_in:
     out (c), a
     ret
 
-; A = attribute byte — fill 32x24, clear bitmap
-; Rewritten: LDIR cascade replaces nested loop — saves ~5,269T per call, 4 bytes
+; A = attribute byte — fill 32x24, clear bitmap, hide Layer 2
 clear_screen_attrs:
+    push af
+    call layer2_off
+    pop af
     ld hl, ATTR_BASE
     ld (hl), a
     ld d, h

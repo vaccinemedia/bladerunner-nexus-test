@@ -18,7 +18,7 @@
 
 ay_init_outro:
     di
-    call PLY_AKM_Stop
+    call title_tune_stop
     ei
     call ay_mute
     ; Mixer: tones A/B/C on, noise mixed into Ch A only (rain-hiss bed

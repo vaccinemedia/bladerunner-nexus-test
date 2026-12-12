@@ -43,7 +43,8 @@ ay_mute:
     djnz .am_lp
     ld d, 7
     ld a, #ff
-    jp ay_out                ; was CALL+RET — saves 1 byte, 17T
+    call ay_out
+    jp ay_mute_extra
 
 ; ---- Music mode: 0=off, 1=title, 2=ambient, 3=outro ----
 music_mode:   db 0
@@ -81,9 +82,8 @@ ay_init_title:
     xor a
     ld (sfx_timer), a
     ld (sfx_id), a
-    ld hl, akm_song_data
     di
-    call PLY_AKM_Init
+    call title_tune_start
     ld a, 1                  ; only now may the interrupt play it
     ld (music_mode), a
     ei
@@ -93,7 +93,7 @@ ay_init_title:
 ay_tick_music:
     ld a, (music_mode)
     cp 1
-    jp z, PLY_AKM_Play
+    jp z, title_tune_play
     cp 2
     jp z, ay_tick_ambient_mode
     cp 3
@@ -143,9 +143,10 @@ music_isr_setup:
 ; ---- In-game ambient init ----
 ay_init_ambient:
     di
-    call PLY_AKM_Stop
+    call title_tune_stop
     ei
     call ay_mute
+    call heartbeat_setup
     ld d, 7
     ld a, %00111110
     call ay_out
@@ -182,8 +183,7 @@ ay_tick_ambient_mode:
     add hl, de
     ld a, (hl)
     push hl
-    ld d, 8
-    call ay_out
+    call heartbeat_beat
     pop hl
     inc hl
     ld a, (hl)
@@ -470,3 +470,5 @@ PLY_AKM_Stop EQU akm_player + 6
     DISPLAY "AKM_SONG_ORG: ", $
 akm_song_data:
     INCBIN "title_music_relocated.akm"
+
+    INCLUDE "sound_ext.inc"

@@ -71,9 +71,10 @@ All three builds use the same 16K banks, paged at `#C000` through `#7FFD`:
 | 5 | `#4000` | Screen, low-RAM variables (`#5B00`), glitch strings (`#6000`), stack (`#7FF0`) |
 | 2 | `#8000` | All code, AKM player and song, variables, IM 2 vector table (`#BE00`) |
 | 0 | `#C000` | Home bank: text, questions, beeper samples |
-| 1 | `#C000` | Title picture, hard reply pool |
+| 1 | `#C000` | Title picture (v1, v2), hard reply pool |
 | 6, 4, 3 | `#C000` | Photofit faces (v2 and Next) |
 | 7 | `#C000` | Base reply pool |
+| 8, 9, 10 | Layer 2 | Full-colour title picture (Next only; its palette is in bank 5) |
 
 Each `nexus.asm` asserts the limits: code must end below `#BE00`, the low-RAM variables must stay in the printer buffer, and each bank's data must fit in 16K.
 
@@ -110,7 +111,7 @@ Each `nexus.asm` asserts the limits: code must end below `#BE00`, the low-RAM va
 ### Audio
 
 - **Title / hiscore attract**: Arkos **AKM** player (custom `title_music.akm`), played 50 times a second by the IM 2 interrupt (`music_isr`).
-- **In-game**: simple **AY** ambient; short **AY** clicks/chirps for UI; **beeper** PCM for win/lose stingers.
+- **In-game**: simple **AY** ambient heartbeat (on the Next it plays on the second AY chip, the beat in the middle and its echoes bouncing left, right, left); short **AY** clicks/chirps for UI; **beeper** PCM for win/lose stingers.
 
 ## Interrogation text
 
@@ -132,6 +133,10 @@ The art is drawn in code in [`tools/photofit/features.py`](tools/photofit/featur
 1. `make photofit-preview` writes Spectrum-accurate sheets to `../photofit-previews` (outside the repo).
 2. `make photofit` regenerates `src/photofit/photofit_*.inc` (needs Pillow).
 3. Rebuild as usual; v2 and the Next both pick up the new faces.
+
+## Next title picture
+
+The Next shows [`assets/next/title.png`](assets/next/title.png) in full colour on Layer 2, under the ordinary screen so the title text still draws on top (the text sits two rows lower than on the 128K, below the picture). After changing the image, run `python3 tools/img_to_l2.py assets/next/title.png src/next/title_l2` (needs Pillow) and rebuild; it scales to 256×192 and picks the best 256 colours.
 
 ## Replacing title music
 

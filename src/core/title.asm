@@ -13,26 +13,22 @@ title_frame:
     or a
     jp nz, .tf_no_redraw
 
-    ; Copy the pre-converted SCR bitmap directly to screen memory
-    ld a, BANK_TITLE
-    call page_in
-    ld hl, title_scr_data
-    call copy_scr_to_screen
-    call page_home
+    ; Title picture: this version's (title_pic.inc)
+    INCLUDE "title_pic.inc"
 
     ; Black strips behind bottom text rows (20, 22)
-    ld d, 20
+    ld d, TITLE_SUB_ROW
     call clear_pixel_strip
-    ld d, 22
+    ld d, TITLE_KEY_ROW
     call clear_pixel_strip
 
     ; Set full-width black-paper attrs for bottom strip rows
-    ld d, 20
+    ld d, TITLE_SUB_ROW
     ld b, 0
     ld e, 32
     ld a, INK_GREEN + (INK_BLACK*8) + BRIGHT
     call set_row_attrs
-    ld d, 22
+    ld d, TITLE_KEY_ROW
     ld b, 0
     ld e, 32
     ld a, INK_CYAN + (INK_BLACK*8) + BRIGHT
@@ -41,18 +37,18 @@ title_frame:
     ; Use custom sci-fi font for bottom text
     call use_custom_font
 
-    ; "ANDROID DETECTION UNIT" at bottom, row 20
+    ; "ANDROID DETECTION UNIT" at bottom
     ld a, 5
     ld (pr_col), a
-    ld a, 20
+    ld a, TITLE_SUB_ROW
     ld (pr_row), a
     ld hl, str_subtitle
     call print_str
 
-    ; "PRESS ANY KEY" at bottom, row 22
+    ; "PRESS ANY KEY" at bottom
     ld a, 9
     ld (pr_col), a
-    ld a, 22
+    ld a, TITLE_KEY_ROW
     ld (pr_row), a
     ld hl, str_press
     call print_str
