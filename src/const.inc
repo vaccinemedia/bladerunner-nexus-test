@@ -4,6 +4,9 @@ CONST_INC_INCLUDED EQU 1
 ; Hardware ports
 PORT_BORDER     EQU #fe
 PORT_128MEM     EQU #7ffd
+PORT_PLUS3MEM   EQU #1ffd
+PLUS3_ROM_HIGH  EQU #04             ; #1FFD bit 2: ROM 2/3 pair, so bit 4 of #7FFD gives ROM 3
+NR_CPU_SPEED    EQU #07             ; Next register: 0 = 3.5 MHz
 PORT_AY_REG     EQU #fffd
 PORT_AY_DAT     EQU #bffd
 
@@ -241,8 +244,9 @@ BANK_3_48ROM    EQU #13
 BANK_4_48ROM    EQU #14
 BANK_6_48ROM    EQU #16
 
-; Memory map (128K): bank 5 #4000 screen, low vars, samples, strings, stack;
-; bank 2 #8000 all code; bank 0 #C000 text; bank 1 #C000 title picture;
+; Memory map (16K banks, paged at #C000 through #7FFD as on the 128K):
+; bank 5 #4000 screen, low vars, strings, stack; bank 2 #8000 all code;
+; bank 0 #C000 text and samples; bank 1 #C000 title picture;
 ; banks 6, 4, 3 #C000 photofit faces.
 BANK_HOME       EQU BANK_0_48ROM
 BANK_TITLE      EQU BANK_1_48ROM
@@ -286,7 +290,5 @@ PF_PANEL_ROW    EQU 3
 LI_TEXT_COL     EQU 14                 ; level intro text, right of the dossier face
 PF_PANEL_SCR    EQU PIX_BASE + ((PF_PANEL_ROW & #18) << 8) + ((PF_PANEL_ROW & 7) << 5) + PF_PANEL_COL
 
-ROM_LD_BYTES    EQU #0556
-ROM_SYSVARS     EQU #5C3A           ; IY value the ROM interrupt handler expects
 
     ENDIF

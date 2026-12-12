@@ -1,10 +1,9 @@
-# ZX Spectrum 128 — Nexus (sjasmplus → TAP)
+# ZX Spectrum Next — Nexus (sjasmplus → NEX)
 OUTDIR := out
 ASM := sjasmplus
 RASM := /tmp/rasm/rasm
 SRC := src/nexus.asm
-LOADER_GEN := tools/gen_loader.py
-LOADER_INC := src/loader_basic.inc
+ZESARUX := /Applications/zesarux.app/Contents/MacOS/zesarux
 
 .PHONY: all clean run photofit photofit-preview
 
@@ -13,18 +12,17 @@ LOADER_INC := src/loader_basic.inc
 # every subsequent build until they're restored from git.
 .PRECIOUS: src/akm_player.bin src/title_music_relocated.akm
 
-all: $(OUTDIR)/nexus.tap
-
-$(LOADER_INC): $(LOADER_GEN)
-	python3 $(LOADER_GEN) > $(LOADER_INC)
+all: $(OUTDIR)/nexus.nex
 
 # Final build — depends on relocated song and compiled player
-$(OUTDIR)/nexus.tap: $(SRC) $(wildcard src/*.asm) $(wildcard src/*.inc) $(LOADER_INC) src/akm_player.bin src/title_music_relocated.akm
+$(OUTDIR)/nexus.nex: $(SRC) $(wildcard src/*.asm) $(wildcard src/*.inc) src/akm_player.bin src/title_music_relocated.akm
 	@mkdir -p $(OUTDIR)
-	$(ASM) -I src --outprefix=$(OUTDIR) $(SRC)
+	$(ASM) -I src --outprefix=$(OUTDIR)/ --sym=$(OUTDIR)/nexus.sym $(SRC)
 
 # Determine addresses, compile player, relocate song in one step
-src/akm_player.bin src/title_music_relocated.akm: src/title_music.akm src/title_music_playerconfig.asm src/PlayerAkm_rasm.asm src/akm_build.asm tools/relocate_akm.py $(SRC) $(wildcard src/*.asm) $(wildcard src/*.inc) $(LOADER_INC)
+# The player is pinned at #93F8 (asserted in ay_music.asm), so only the song
+# and player sources trigger a rebuild, which needs RASM.
+src/akm_player.bin src/title_music_relocated.akm: src/title_music.akm src/title_music_playerconfig.asm src/PlayerAkm_rasm.asm src/akm_build.asm tools/relocate_akm.py
 	@mkdir -p $(OUTDIR)
 	@echo "=== Pass 1: determining Arkos player address ==="
 	@PLAYER_ORG=$$($(ASM) -I src --outprefix=$(OUTDIR) $(SRC) 2>&1 | grep 'AKM_PLAYER_ORG' | sed 's/.*0x//'); \
@@ -45,8 +43,7 @@ photofit-preview:
 	python3 tools/photofit/preview.py ../photofit-previews
 
 clean:
-	rm -f $(OUTDIR)/nexus.tap $(OUTDIR)/nexus.sna src/akm_player.bin src/title_music_relocated.akm
+	rm -f $(OUTDIR)/nexus.nex $(OUTDIR)/nexus.sym src/akm_player.bin src/title_music_relocated.akm
 
 run: all
-	@chmod +x scripts/run-fusex.sh 2>/dev/null || true
-	@./scripts/run-fusex.sh
+	$(ZESARUX) --machine TBBlue --snap $(OUTDIR)/nexus.nex

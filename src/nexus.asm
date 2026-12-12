@@ -1,6 +1,7 @@
-; Nexus Test — ZX Spectrum 128K interrogation game
-; sjasmplus compatible; builds .sna and .tap
-    DEVICE ZXSPECTRUM128
+; Nexus — ZX Spectrum Next interrogation game
+; sjasmplus; builds out/nexus.nex
+    OPT --zxnext
+    DEVICE ZXSPECTRUMNEXT
     ORG #7fff
     DB 1
     ORG #8000
@@ -12,15 +13,17 @@ Entry:
     ; regardless of the memory-paging state at #C000-#FFFF. It grows
     ; down towards the glitch strings (#6000 up, asserted below #7F80).
     ld sp, #7ff0
+    nextreg NR_CPU_SPEED, 0          ; 3.5 MHz: wait_frame is a timed loop
+    ld bc, PORT_PLUS3MEM
+    ld a, PLUS3_ROM_HIGH             ; with #7FFD bit 4: the 48K ROM (font)
+    out (c), a
+    call video_home_128
     call ay_mute
-    call verify_paging
-    call load_banks
     call music_isr_setup
     ; A valid face before any subject has been picked: glitch effects can
     ; repaint the portrait at any time.
     xor a
     call pf_select
-    call video_home_128
     call init_custom_font
     call title_init
     xor a
@@ -87,7 +90,6 @@ ml_noop:
     ; ---- Global variables ----
     ; Only variables that require a specific initial value at load time
     ; live in the code image. Everything else is EQU'd to low-RAM below.
-paging_ok:       DB 0
 game_state:      DB 0
 screen_drawn:    DB 0
 key_held:        DB 0
@@ -201,19 +203,6 @@ hiscore_new_pos: DB #FF
 hiscore_initials: DB "AAA"
 hiscore_cursor:  DB 0
 
-; Headerless blocks after the main program, loaded by load_banks: bank to
-; page in, then length (each loads at #C000). 0 ends the list.
-bank_blocks:
-    DB BANK_TITLE
-    DW TitleBankEnd - #C000
-    DB PF_BANK_SMALL
-    DW pf6.End - #C000
-    DB PF_BANK_A
-    DW pf4.End - #C000
-    DB PF_BANK_B
-    DW pf3.End - #C000
-    DB 0
-
 GameCodeEnd:
     DISPLAY "Bank 2 code: ", /D, GameCodeEnd - Entry, " bytes (free ", /D, IM2_TABLE - GameCodeEnd, ")"
     ASSERT GameCodeEnd <= IM2_TABLE, "Bank 2 code overlaps the IM 2 vector table"
@@ -224,9 +213,8 @@ GameCodeEnd:
     jp music_isr
 
 ; -----------------------------------------------------------------
-; Bank 0, the home bank at #C000: text and beeper samples. Loaded with
-; the code as one block; anything that pages another bank in must page
-; it back.
+; Bank 0, the home bank at #C000: text and beeper samples. Anything that
+; pages another bank in must page it back.
 ; -----------------------------------------------------------------
     ORG #C000
 HomeDataStart:
@@ -244,8 +232,7 @@ HomeDataEnd:
 ; Glitch/mirror strings — in bank 5, which is always mapped whatever
 ; the paging state, from #6000 up to below the stack.
 ; -----------------------------------------------------------------
-    SLOT 1                       ; slot 1 = #4000-#7FFF (bank 5)
-    PAGE 5
+    MMU 2 3, 5 * 2               ; #4000-#7FFF = bank 5 (8K pages 10, 11)
     ORG #6000
 GlitchStringsStart:
 
@@ -736,51 +723,31 @@ GlitchStringsLen EQU GlitchStringsEnd - GlitchStringsStart
     ASSERT GlitchStringsEnd <= #7F80, "Glitch strings pushed too close to stack top"
     DISPLAY "Bank 5 strings at #6000: ", /D, GlitchStringsLen, " bytes (free below stack ", /D, #7F80 - GlitchStringsEnd, ")"
 
-    ; The BASIC loader is only ever written out by SAVETAP as a BASIC
-    ; block — it is never loaded at this address — so it is assembled in
-    ; the unused gap below the stack rather than after the main image,
-    ; where it would take bytes the game code needs.
-    ORG #7F90
-    INCLUDE "loader_basic.inc"
-LoaderBasicLen EQU LoaderBasicEnd - LoaderBasic
-    ASSERT LoaderBasicEnd <= #7FF0, "BASIC loader scratch copy overlaps the stack top"
-
-    ; The loader must be saved while bank 5 is still mapped at #4000-#7FFF:
-    ; once PAGE 0 runs, #7F90 shows bank 0 and the BASIC block saves empty.
-    EMPTYTAP "nexus.tap"
-    SAVETAP "nexus.tap", BASIC, "nexus", LoaderBasic, LoaderBasicLen, 10
-
-    ; Return to bank 0 for anything that follows
-    PAGE 0
-
-    SAVETAP "nexus.tap", CODE, "nexus", Entry, HomeDataEnd - Entry, #8000
-    ; Bank 5 glitch strings (#6000), always visible
-    PAGE 5
-    SAVETAP "nexus.tap", CODE, "strings", GlitchStringsStart, GlitchStringsLen, #6000
-
 ; -----------------------------------------------------------------
-; Paged banks, loaded at start-up by load_banks as headerless blocks in
-; bank_blocks order: title picture, then the photofit faces.
+; Paged banks at #C000: title picture, then the photofit faces.
 ; -----------------------------------------------------------------
-    SLOT 3
-    PAGE 1
+    MMU 6 7, 1 * 2
     ORG #C000
 title_scr_data:
     INCBIN "title.scr"
 TitleBankEnd:
-    SAVETAP "nexus.tap", HEADLESS, #C000, TitleBankEnd - #C000, #FF
     DISPLAY "Bank 1 title: ", /D, TitleBankEnd - #C000, " bytes (free ", /D, #10000 - TitleBankEnd, ")"
-    PAGE 6
+    MMU 6 7, 6 * 2
     INCLUDE "photofit6.asm"
-    SAVETAP "nexus.tap", HEADLESS, #C000, pf6.End - #C000, #FF
     DISPLAY "Photofit bank 6: ", /D, pf6.End - #C000, " bytes + buffers (free ", /D, #10000 - (pf6.attrs + PF_SH / 8 * PF_SW), ")"
-    PAGE 4
+    MMU 6 7, 4 * 2
     INCLUDE "photofit4.asm"
-    SAVETAP "nexus.tap", HEADLESS, #C000, pf4.End - #C000, #FF
     DISPLAY "Photofit bank 4: ", /D, pf4.End - #C000, " bytes (free ", /D, #10000 - pf4.End, ")"
-    PAGE 3
+    MMU 6 7, 3 * 2
     INCLUDE "photofit3.asm"
-    SAVETAP "nexus.tap", HEADLESS, #C000, pf3.End - #C000, #FF
     DISPLAY "Photofit bank 3: ", /D, pf3.End - #C000, " bytes (free ", /D, #10000 - pf3.End, ")"
-    PAGE 0
+    MMU 6 7, 0 * 2
+
+; The NEX loader puts every bank in place, maps bank 0 at #C000 and starts
+; at Entry; nothing is loaded at run time.
+    SAVENEX OPEN "nexus.nex", Entry, #7FF0, 0
+    SAVENEX CORE 3, 0, 0
+    SAVENEX CFG 0
+    SAVENEX AUTO
+    SAVENEX CLOSE
     END Entry

@@ -1,49 +1,48 @@
-# Nexus Test (ZX Spectrum 128K)
+# Nexus (ZX Spectrum Next)
 
 **Android detection** interrogation game: pick probe topics on a grid, read the subject’s scenario and reply, watch Voight-style gauges, then call **HUMAN** or **ANDROID**. One hundred subjects, limited lives, scoring by speed (fewer questions = more points), high score table with initials.
+
+This is the Spectrum Next version, started from [nexus-test-2](https://github.com/vaccinemedia/nexus-test-2) (the 128K photofit build). For now it is a straight port: the same game, packaged as a `.nex` and running at 3.5 MHz with the 128K memory map.
 
 Homage tone (e.g. *Blade Runner*); not affiliated with any rights holders.
 
 ## Requirements
 
 - **[sjasmplus](https://github.com/z00m128/sjasmplus)** on `PATH`
-- **Python 3** (for `tools/gen_loader.py` and `tools/relocate_akm.py`)
-- **[RASM](https://github.com/EdouardBERGE/rasm)** — the Makefile expects the binary at **`/tmp/rasm/rasm`** (build with `make -f makefile.MacOS` in the RASM tree, or adjust `RASM :=` in [`Makefile`](Makefile)). RASM compiles the Arkos Tracker **AKM** player at the correct load address; without it, run `sjasmplus` manually only if `src/akm_player.bin` and `src/title_music_relocated.akm` already exist.
-- A **Spectrum 128** emulator (e.g. **FuseX**). Use **128K** so **#7FFD** paging and the **AY-3-8912** match the build.
+- **Python 3** (for `tools/relocate_akm.py`, and Pillow for the photofit tools and screenshots)
+- **[RASM](https://github.com/EdouardBERGE/rasm)** — only needed after changing the title music or the code below the AKM player; the Makefile expects it at **`/tmp/rasm/rasm`**. Without it, `make` still builds from the checked-in `src/akm_player.bin` and `src/title_music_relocated.akm`.
+- A **Spectrum Next** (copy `nexus.nex` to the SD card and open it from the browser) or an emulator: **[ZEsarUX](https://github.com/chernandezba/zesarux)** (machine *TBBlue*) or **CSpect**.
 
 ## Build
 
 ```bash
-make
+make        # out/nexus.nex
+make run    # opens it in ZEsarUX as a Next
 ```
 
-- First run (or after `make clean`): sjasmplus is invoked to find where the AKM player sits in memory, RASM builds `src/akm_player.bin`, Python relocates `src/title_music.akm` → `src/title_music_relocated.akm` (absolute pointers), then sjasmplus links the final binary.
+At start-up the game sets the CPU to 3.5 MHz (its frame timing is a delay loop) and pages in the 48K ROM, whose character set it uses.
 
-Output:
-
-- **`out/nexus.sna`** — open in FuseX as **Spectrum 128** (recommended).
-- **`out/nexus.tap`** — BASIC loader, CODE at **#8000** (code + home bank), CODE at **#6000** (bank 5 strings), then headerless blocks for the paged banks, which the game loads itself at start-up.
-
-Memory map (128K, any model including +2A/+3):
+Memory map (16K banks, paged at `#C000` through `#7FFD` as on the 128K; the NEX loader puts every bank in place):
 
 | Bank | Address | Contents |
 |---|---|---|
 | 5 | `#4000` | Screen, low-RAM variables (`#5B00`), glitch strings (`#6000`), stack (`#7FF0`) |
 | 2 | `#8000` | All code, AKM player and song, variables, IM 2 vector table (`#BE00`) |
 | 0 | `#C000` | Home bank: text and beeper samples |
-| 1 | `#C000` | Title picture (headerless block) |
-| 6, 4, 3 | `#C000` | Photofit faces (headerless blocks) |
+| 1 | `#C000` | Title picture |
+| 6, 4, 3 | `#C000` | Photofit faces |
 
-```bash
-make run    # macOS: tries to open out/nexus.sna in FuseX
-```
+## Testing in the emulator
+
+[`tools/emu/`](tools/emu/) drives ZEsarUX over its remote-control port:
+
+- `python3 tools/emu/smoke.py` — boots the NEX and reports CPU, game state and music mode.
+- `python3 tools/emu/shots.py [dir]` — saves the title, level intro and interrogation screens as PNGs.
+- `python3 tools/emu/play.py 330` — plays through the levels with correct verdicts (`--wrong` to reach game over).
 
 ## Troubleshooting
 
-- **Snapshot “hangs”** — the main loop uses **`wait_frame`** (busy wait), not `HALT`; music runs from an **IM 2 interrupt** (`music_isr`) set up at start-up, so a snapshot taken before that point won't play. Use a current build and a fresh `.sna`.
-- **TAP stops at `0 OK, 10:4`** — use the generated **`nexus.tap`** from this repo (BASIC + CODE), not an old snapshot-as-tape format.
-- **Garbled title music after changing code** — run **`make clean && make`** so the AKM player and relocated song match the new layout.
-- **`make` fails: RASM not found** — install/build RASM and point `RASM` in the Makefile, or restore `akm_player.bin` / `title_music_relocated.akm` from a successful build before using sjasmplus alone.
+- **Garbled title music after changing code** — run **`make clean && make`** with RASM installed, so the AKM player and relocated song match the new layout.
 
 ## How to play
 
@@ -65,7 +64,7 @@ make run    # macOS: tries to open out/nexus.sna in FuseX
 
 ### Audio
 
-- **Title / hiscore attract**: Arkos **AKM** player (custom `title_music.akm`), with **DI/EI** around play calls so the player’s stack tricks are IRQ-safe.
+- **Title / hiscore attract**: Arkos **AKM** player (custom `title_music.akm`), played 50 times a second by the IM 2 interrupt (`music_isr`).
 - **In-game**: simple **AY** ambient; short **AY** clicks/chirps for UI; **beeper** PCM for win/lose stingers.
 
 ## Source layout (overview)
@@ -73,13 +72,13 @@ make run    # macOS: tries to open out/nexus.sna in FuseX
 | Area | Files |
 |------|--------|
 | Entry, loop, globals | [`src/nexus.asm`](src/nexus.asm) |
-| 128K paging, clear, `wait_frame` | [`src/zx_sys.asm`](src/zx_sys.asm) |
+| Paging, clear, `wait_frame` | [`src/zx_sys.asm`](src/zx_sys.asm) |
 | Text, fonts, `print_num16`, `print_str_box` | [`src/draw.asm`](src/draw.asm) |
 | Keys | [`src/input.asm`](src/input.asm) |
 | AY, beeper, AKM blob + song | [`src/ay_music.asm`](src/ay_music.asm) |
 | RASM wrapper for player | [`src/akm_build.asm`](src/akm_build.asm) |
 | AKM relocation | [`tools/relocate_akm.py`](tools/relocate_akm.py) |
-| Photofit faces: paging glue, tape loading | [`src/photofit.asm`](src/photofit.asm) |
+| Photofit faces: paging glue | [`src/photofit.asm`](src/photofit.asm) |
 | Photofit banks 6 / 4 / 3 | [`src/photofit6.asm`](src/photofit6.asm), [`src/photofit4.asm`](src/photofit4.asm), [`src/photofit3.asm`](src/photofit3.asm) |
 | Photofit art and previews | [`tools/photofit/`](tools/photofit/) |
 | Query class, gauges, **tokens**, templates | [`src/question.asm`](src/question.asm) |
@@ -103,7 +102,7 @@ The art is drawn in code in [`tools/photofit/features.py`](tools/photofit/featur
 2. `make photofit` regenerates `src/photofit_*.inc` (needs Pillow).
 3. Rebuild as usual.
 
-The face data lives in RAM banks 6, 4 and 3, loaded by `load_banks` from headerless tape blocks after the main program.
+The face data lives in RAM banks 6, 4 and 3.
 
 ## Replacing title music
 
