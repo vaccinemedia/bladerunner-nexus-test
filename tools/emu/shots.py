@@ -1,5 +1,5 @@
-"""Boot the NEX, step through title -> level intro -> interrogation and save
-each ULA screen as a PNG. Usage: python3 tools/emu/shots.py [outdir]"""
+"""Boot a build, step through title -> level intro -> interrogation and save
+each screen as a PNG. Usage: python3 tools/emu/shots.py [v1|v2|next] [outdir]"""
 import os, sys, time
 from PIL import Image
 from zrcp import boot, symbols
@@ -25,10 +25,11 @@ def scr_png(z, path, scale=2):
 
 
 if __name__ == "__main__":
-    out = sys.argv[1] if len(sys.argv) > 1 else "/tmp/nexus-next-shots"
+    build = sys.argv[1] if len(sys.argv) > 1 else "next"
+    out = sys.argv[2] if len(sys.argv) > 2 else f"/tmp/nexus-shots-{build}"
     os.makedirs(out, exist_ok=True)
-    SYM = symbols()
-    emu, z = boot(10302)
+    SYM = symbols(build)
+    emu, z = boot(build, 10302)
     state = lambda: z.rd(SYM["game_state"])[0]
 
     def wait_for(s, timeout=30):
@@ -40,10 +41,13 @@ if __name__ == "__main__":
     try:
         wait_for(0); time.sleep(1.5)
         scr_png(z, f"{out}/1-title.png")
-        while state() in (0, 6, 10):
+        while state() in (0, 6):
             z.cmd("send-keys-string 60 \" \"")
             time.sleep(0.5)
-        wait_for(1); time.sleep(2.5)
+        while state() == 10:
+            z.cmd("send-keys-string 60 \" \"")
+            time.sleep(1.5)
+        wait_for(1); time.sleep(1)
         scr_png(z, f"{out}/2-level-intro.png")
         z.cmd("send-keys-string 60 \" \"")
         wait_for(2); time.sleep(2)

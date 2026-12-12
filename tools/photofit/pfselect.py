@@ -38,7 +38,7 @@ DECKARD_SKIN, DECKARD_HAIR = 0, 1
 
 
 def subject_names():
-    src = open(os.path.join(ROOT, "src", "subjects.asm")).read()
+    src = open(os.path.join(ROOT, "src", "core", "subjects.asm")).read()
     return re.findall(r'^\s*SNAME\s+"([^"]+)"', src, re.M)
 
 

@@ -1,17 +1,18 @@
-"""Play the NEX in ZEsarUX: random probing, then the correct verdict (or the
+"""Play a build in ZEsarUX: random probing, then the correct verdict (or the
 wrong one with --wrong). Reports levels reached and music mode per state.
-Usage: python3 tools/emu/play.py SECONDS [--wrong] [--port N]"""
+Usage: python3 tools/emu/play.py SECONDS [--build v1|v2|next] [--wrong] [--port N]"""
 import argparse, random, time
 from zrcp import boot, symbols
 
 ap = argparse.ArgumentParser()
 ap.add_argument("seconds", type=float)
+ap.add_argument("--build", default="next")
 ap.add_argument("--wrong", action="store_true")
 ap.add_argument("--port", type=int, default=10310)
 args = ap.parse_args()
 
-SYM = symbols()
-emu, z = boot(args.port)
+SYM = symbols(args.build)
+emu, z = boot(args.build, args.port)
 st = lambda: z.rd(SYM["game_state"])[0]
 mode = lambda: z.rd(SYM["music_mode"])[0]
 key = lambda c: z.cmd(f"send-keys-string 60 {c}")
@@ -44,7 +45,7 @@ try:
         else:
             key(" " if s != 8 else "y"); time.sleep(0.4)
     regs = z.cmd("get-registers")
-    print(f"rounds={rounds} wrong={wrong} levels={sorted(levels)}")
+    print(f"[{args.build}{' wrong' if args.wrong else ''}] rounds={rounds} wrong={wrong} levels={sorted(levels)}")
     print("music modes per state:", {k: sorted(v) for k, v in sorted(modes.items())})
     print(regs[:52], "IM2" in regs)
 finally:

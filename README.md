@@ -1,8 +1,18 @@
-# Nexus (ZX Spectrum Next)
+# Nexus
 
 **Android detection** interrogation game: pick probe topics on a grid, read the subject’s scenario and reply, watch Voight-style gauges, then call **HUMAN** or **ANDROID**. One hundred subjects, limited lives, scoring by speed (fewer questions = more points), high score table with initials.
 
-This is the Spectrum Next version, started from [nexus-test-2](https://github.com/vaccinemedia/nexus-test-2) (the 128K photofit build). For now it is a straight port: the same game, packaged as a `.nex` and running at 3.5 MHz with the 128K memory map.
+One source tree, three games:
+
+| Build | Output | Machine | Faces |
+|---|---|---|---|
+| **v1** | `out/nexus-v1.tap` | ZX Spectrum 128K / +2 / +2A / +3 | Block portraits |
+| **v2** | `out/nexus-v2.tap` | ZX Spectrum 128K / +2 / +2A / +3 | Line-drawn photofits |
+| **next** | `out/nexus.nex` | ZX Spectrum Next | Line-drawn photofits |
+
+The game itself (rules, questions, subjects, scoring, glitches, music) is written once and shared by all three, so a bug fix there reaches every version. Anything that is specific to one version lives in that version's own folder (see [Where code goes](#where-code-goes)).
+
+This repository replaces the separate [Nexus-Test](https://github.com/vaccinemedia/Nexus-Test), [nexus-test-2](https://github.com/vaccinemedia/nexus-test-2) and [nexus-next](https://github.com/vaccinemedia/nexus-next) repositories, which are kept as they were with their releases. When it was set up, all three builds here were byte-for-byte identical to those repositories' builds.
 
 Homage tone (e.g. *Blade Runner*); not affiliated with any rights holders.
 
@@ -10,19 +20,50 @@ Homage tone (e.g. *Blade Runner*); not affiliated with any rights holders.
 
 - **[sjasmplus](https://github.com/z00m128/sjasmplus)** on `PATH`
 - **Python 3** (for `tools/relocate_akm.py`, and Pillow for the photofit tools and screenshots)
-- **[RASM](https://github.com/EdouardBERGE/rasm)** — only needed after changing the title music or the code below the AKM player; the Makefile expects it at **`/tmp/rasm/rasm`**. Without it, `make` still builds from the checked-in `src/akm_player.bin` and `src/title_music_relocated.akm`.
-- A **Spectrum Next** (copy `nexus.nex` to the SD card and open it from the browser) or an emulator: **[ZEsarUX](https://github.com/chernandezba/zesarux)** (machine *TBBlue*) or **CSpect**.
+- **[RASM](https://github.com/EdouardBERGE/rasm)** — only needed after changing the title music or the code below the AKM player; the Makefile expects it at **`/tmp/rasm/rasm`**. Without it, `make` still builds from the checked-in `src/core/akm_player.bin` and `src/core/title_music_relocated.akm`.
+- To play: real hardware or **[ZEsarUX](https://github.com/chernandezba/zesarux)** (the `make run*` targets and tests use it).
 
 ## Build
 
 ```bash
-make        # out/nexus.nex
-make run    # opens it in ZEsarUX as a Next
+make            # all three, into out/
+make v1         # out/nexus-v1.tap
+make v2         # out/nexus-v2.tap
+make next       # out/nexus.nex
+make run-v1     # load a build in ZEsarUX (128K for v1/v2, TBBlue for the Next)
+make run-v2
+make run
+make test       # play every build in the emulator (about six minutes)
 ```
 
-At start-up the game sets the CPU to 3.5 MHz (its frame timing is a delay loop) and pages in the 48K ROM, whose character set it uses.
+The tape builds load a BASIC loader, the code, the bank-5 strings and then each RAM bank's data, so they need a 128K machine. On the Next, copy `nexus.nex` to the SD card and open it from the browser; the game sets the CPU to 3.5 MHz (its frame timing is a delay loop) and pages in the 48K ROM, whose character set it uses.
 
-Memory map (16K banks, paged at `#C000` through `#7FFD` as on the 128K; the NEX loader puts every bank in place):
+## Where code goes
+
+Each build assembles its own `nexus.asm` with an include path, searched in order, so the first folder listed wins:
+
+| Build | Include path |
+|---|---|
+| v1 | `src/v1` → `src/zx128` → `src/core` |
+| v2 | `src/v2` → `src/photofit` → `src/zx128` → `src/core` |
+| next | `src/next` → `src/photofit` → `src/core` |
+
+| Folder | What belongs there |
+|---|---|
+| [`src/core/`](src/core/) | The game: main loop, game states, questions and responses, subjects, scoring, glitches, mirror ending, high scores, text, music, title. **Gameplay fixes go here** and reach all three builds. |
+| [`src/zx128/`](src/zx128/) | 128K Spectrum system code shared by v1 and v2: paging, tape loading of the RAM banks, the BASIC loader. |
+| [`src/photofit/`](src/photofit/) | Photofit faces, used by v2 and the Next. |
+| [`src/v1/`](src/v1/) | v1 only: the block portraits and its level-intro layout. |
+| [`src/v2/`](src/v2/) | v2 only: its `nexus.asm` (memory layout and tape output). |
+| [`src/next/`](src/next/) | Next only: `.nex` packaging, Next start-up and system code. **Next-only enhancements** (extra graphics modes, sprites, extra sound, faster CPU, more memory) go here. |
+
+Where a shared file needs something that differs between versions, it includes a small file by name and each version supplies its own copy. For example, `core/game.asm` includes `li_page.inc` (the level-intro layout), `li_extra.inc` and `face_eyes.inc` (how stress turns the eyes red), which come from `src/v1/` for v1 and from `src/photofit/` for v2 and the Next. To give the Next its own version of something shared, use the same pattern: move that piece into an include file, keep the current code in `src/core/` (or `src/photofit/`), and put the Next's copy under the same name in `src/next/`.
+
+Constants: [`src/core/const.inc`](src/core/const.inc) holds the shared ones; [`src/zx128/zx128.inc`](src/zx128/zx128.inc), [`src/photofit/photofit.inc`](src/photofit/photofit.inc) and [`src/next/next.inc`](src/next/next.inc) add their own.
+
+## Memory map
+
+All three builds use the same 16K banks, paged at `#C000` through `#7FFD`:
 
 | Bank | Address | Contents |
 |---|---|---|
@@ -30,85 +71,60 @@ Memory map (16K banks, paged at `#C000` through `#7FFD` as on the 128K; the NEX 
 | 2 | `#8000` | All code, AKM player and song, variables, IM 2 vector table (`#BE00`) |
 | 0 | `#C000` | Home bank: text and beeper samples |
 | 1 | `#C000` | Title picture |
-| 6, 4, 3 | `#C000` | Photofit faces |
+| 6, 4, 3 | `#C000` | Photofit faces (v2 and Next) |
+
+Each `nexus.asm` asserts the limits: code must end below `#BE00`, the low-RAM variables must stay in the printer buffer, and each bank's data must fit in 16K.
 
 ## Testing in the emulator
 
-[`tools/emu/`](tools/emu/) drives ZEsarUX over its remote-control port:
+[`tools/emu/`](tools/emu/) drives ZEsarUX over its remote-control port. Each script takes the build (`v1`, `v2` or `next`); the tape builds run on a 128K by default (set `MACHINE=P2A41` or `P340` to try a +2A or +3).
 
-- `python3 tools/emu/smoke.py` — boots the NEX and reports CPU, game state and music mode.
-- `python3 tools/emu/shots.py [dir]` — saves the title, level intro and interrogation screens as PNGs.
-- `python3 tools/emu/play.py 330` — plays through the levels with correct verdicts (`--wrong` to reach game over).
+- `python3 tools/emu/test_all.py` — what `make test` runs: for every build, a full game with correct verdicts (all 25 levels) and one with wrong verdicts (game over, high score entry), all in parallel.
+- `python3 tools/emu/smoke.py v2` — boots a build and reports CPU, game state and music mode.
+- `python3 tools/emu/shots.py v1 [dir]` — saves the title, level intro and interrogation screens as PNGs.
+- `python3 tools/emu/play.py 330 --build next [--wrong]` — plays one build.
 
 ## Troubleshooting
 
-- **Garbled title music after changing code** — run **`make clean && make`** with RASM installed, so the AKM player and relocated song match the new layout.
+- **Garbled title music after changing code** — run **`make music`** (needs RASM), so the AKM player and relocated song match the new layout. The player is pinned at `#93F8`; the build stops with an error if the code before it grows past that.
 
 ## How to play
 
 1. **Title** — Full-screen bitmap title; **Arkos Tracker 3** music on the AY. Subtitle and **PRESS ANY KEY**. After a timeout, the **high score** attract screen appears; any key starts a **new game** (score resets; **high score table stays in RAM** until you use a fresh snapshot or clear memory).
-2. **Level intro** — The subject's file: a large line-drawn photofit face beside their number, name, worth and per-question cost; a key skips the delay.
+2. **Level intro** — The subject's file: their face beside their number, name, worth and per-question cost; a key skips the delay.
 3. **Interrogation** — Move on the **QAOP** grid; **SPACE** selects an icon (up to **three** probes per question). **ENTER** asks. **0** clears the query. Icons map to topics (memory, fear, pain, animal, child, etc.).
 4. **Readout** — A **scenario** line and a **subject response** appear in the text panel. Text is built from **templates + token pools** (noun/detail) so the answer refers to the same thing as the prompt, with variety and compact data.
 5. **Gauges** — **PUPIL** and **FLUSH** bars, **PATTERN** and **Q-WEIGHT** labels reflect the probe and subject model.
 6. **Verdict** — **H** = human, **R** = android (see on-screen legend). Correct guess: **HELL YEAH** beeper sample and **round score** (see below). Wrong: **oh no** sample and lose a **life**; at **0 lives** you go straight to **game over** with final score.
 7. **Between levels** — Verdict screen shows points for the round, **running total**, lives; key continues.
-8. **Game over / high score** — If your total qualifies, enter **three initials**; then the table is shown. Table entries are **sorted by insert position** (best at top); defaults fill unused slots until replaced.
+8. **Game over / high score** — If your total qualifies, enter **three initials**; then the table is shown.
 
 ### Scoring
 
 - **Base** round score: **100** points for a correct verdict.
-- **Penalty** per question already asked that level: increases with **level number** (see `get_penalty` in [`src/subjects.asm`](src/subjects.asm)).
+- **Penalty** per question already asked that level: increases with **level number** (see `get_penalty` in [`src/core/subjects.asm`](src/core/subjects.asm)).
 - Formula: **max(0, 100 − questions_asked × penalty)** added to **total** on a correct verdict; wrong verdict adds **0**.
-- All cumulative and table scores use **16-bit** values in logic and display.
 
 ### Audio
 
 - **Title / hiscore attract**: Arkos **AKM** player (custom `title_music.akm`), played 50 times a second by the IM 2 interrupt (`music_isr`).
 - **In-game**: simple **AY** ambient; short **AY** clicks/chirps for UI; **beeper** PCM for win/lose stingers.
 
-## Source layout (overview)
-
-| Area | Files |
-|------|--------|
-| Entry, loop, globals | [`src/nexus.asm`](src/nexus.asm) |
-| Paging, clear, `wait_frame` | [`src/zx_sys.asm`](src/zx_sys.asm) |
-| Text, fonts, `print_num16`, `print_str_box` | [`src/draw.asm`](src/draw.asm) |
-| Keys | [`src/input.asm`](src/input.asm) |
-| AY, beeper, AKM blob + song | [`src/ay_music.asm`](src/ay_music.asm) |
-| RASM wrapper for player | [`src/akm_build.asm`](src/akm_build.asm) |
-| AKM relocation | [`tools/relocate_akm.py`](tools/relocate_akm.py) |
-| Photofit faces: paging glue | [`src/photofit.asm`](src/photofit.asm) |
-| Photofit banks 6 / 4 / 3 | [`src/photofit6.asm`](src/photofit6.asm), [`src/photofit4.asm`](src/photofit4.asm), [`src/photofit3.asm`](src/photofit3.asm) |
-| Photofit art and previews | [`tools/photofit/`](tools/photofit/) |
-| Query class, gauges, **tokens**, templates | [`src/question.asm`](src/question.asm) |
-| Subjects, penalties | [`src/subjects.asm`](src/subjects.asm) |
-| Strings, token data | [`src/data_text.asm`](src/data_text.asm) |
-| Title SCR | [`src/title.asm`](src/title.asm) |
-| States: intro, interrogation, verdict, game over | [`src/game.asm`](src/game.asm) |
-| High scores | [`src/hiscore.asm`](src/hiscore.asm) |
-| Constants, layout | [`src/const.inc`](src/const.inc) |
-
 ## Photofit faces
 
 Every subject gets a face assembled from interchangeable features (6 heads, 12 hairstyles, 8 each of eyes, brows, noses, mouths and marks, 7 facial-hair styles, 3 collars), picked from the subject's portrait seed with separate male and female feature lists keyed to the subject's name. The mirror level always shows the same face.
 
-- **Interrogation** — 64×96 in the portrait area. Cells inside the face are black lines on skin- or hair-coloured paper; cells on its edge use coloured ink on black, which rounds the outline. Both eyes share four cells of one row, so stress still turns them red with a single attribute write.
-- **Level intro** — the same face at 96×144, black lines on the subject's skin colour.
-
-The art is drawn in code in [`tools/photofit/features.py`](tools/photofit/features.py), on the small face's grid, and rasterised at both sizes. After changing it:
+The art is drawn in code in [`tools/photofit/features.py`](tools/photofit/features.py) and rasterised at both sizes. After changing it:
 
 1. `make photofit-preview` writes Spectrum-accurate sheets to `../photofit-previews` (outside the repo).
-2. `make photofit` regenerates `src/photofit_*.inc` (needs Pillow).
-3. Rebuild as usual.
-
-The face data lives in RAM banks 6, 4 and 3.
+2. `make photofit` regenerates `src/photofit/photofit_*.inc` (needs Pillow).
+3. Rebuild as usual; v2 and the Next both pick up the new faces.
 
 ## Replacing title music
 
 1. Export from **Arkos Tracker 3** as **AKM** + `*_playerconfig.asm` for this song.
-2. Replace [`src/title_music.akm`](src/title_music.akm) and [`src/title_music_playerconfig.asm`](src/title_music_playerconfig.asm).
-3. **`make clean && make`** so the song is relocated to the new load address.
+2. Replace [`src/core/title_music.akm`](src/core/title_music.akm) and [`src/core/title_music_playerconfig.asm`](src/core/title_music_playerconfig.asm).
+3. **`make music && make`**.
 
 ## Legal
 

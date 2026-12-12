@@ -1,49 +1,68 @@
-# ZX Spectrum Next — Nexus (sjasmplus → NEX)
-OUTDIR := out
-ASM := sjasmplus
-RASM := /tmp/rasm/rasm
-SRC := src/nexus.asm
+# Nexus — one source tree, three builds:
+#   out/nexus-v1.tap  ZX Spectrum 128K, block portraits
+#   out/nexus-v2.tap  ZX Spectrum 128K, photofit faces
+#   out/nexus.nex     ZX Spectrum Next
+# Each build searches its own folders first, then the shared ones (see
+# README: "Where code goes").
+OUTDIR  := out
+ASM     := sjasmplus
+RASM    := /tmp/rasm/rasm
 ZESARUX := /Applications/zesarux.app/Contents/MacOS/zesarux
 
-.PHONY: all clean run photofit photofit-preview
+DIRS_v1   := v1 zx128 core
+DIRS_v2   := v2 photofit zx128 core
+DIRS_next := next photofit core
 
-# The AKM player/song are only regenerable with RASM. Without .PRECIOUS, a
-# failed RASM step makes make delete the checked-in binaries, which breaks
-# every subsequent build until they're restored from git.
-.PRECIOUS: src/akm_player.bin src/title_music_relocated.akm
+OUT_v1   := $(OUTDIR)/nexus-v1.tap
+OUT_v2   := $(OUTDIR)/nexus-v2.tap
+OUT_next := $(OUTDIR)/nexus.nex
 
-all: $(OUTDIR)/nexus.nex
+AKM := src/core/akm_player.bin src/core/title_music_relocated.akm
 
-# Final build — depends on relocated song and compiled player
-$(OUTDIR)/nexus.nex: $(SRC) $(wildcard src/*.asm) $(wildcard src/*.inc) src/akm_player.bin src/title_music_relocated.akm
+.PHONY: all v1 v2 next clean run run-v1 run-v2 test music photofit photofit-preview
+
+all: v1 v2 next
+v1: $(OUT_v1)
+v2: $(OUT_v2)
+next: $(OUT_next)
+
+# $(1) = build name. Rebuilds when any file in that build's folders changes.
+define BUILD
+$$(OUT_$(1)): $$(foreach d,$$(DIRS_$(1)),$$(wildcard src/$$(d)/*)) $(AKM)
 	@mkdir -p $(OUTDIR)
-	$(ASM) -I src --outprefix=$(OUTDIR)/ --sym=$(OUTDIR)/nexus.sym $(SRC)
+	$(ASM) $$(foreach d,$$(DIRS_$(1)),-I src/$$(d)) --outprefix=$(OUTDIR)/ --sym=$(OUTDIR)/$(1).sym src/$(1)/nexus.asm
+endef
+$(foreach b,v1 v2 next,$(eval $(call BUILD,$(b))))
 
-# Determine addresses, compile player, relocate song in one step
-# The player is pinned at #93F8 (asserted in ay_music.asm), so only the song
-# and player sources trigger a rebuild, which needs RASM.
-src/akm_player.bin src/title_music_relocated.akm: src/title_music.akm src/title_music_playerconfig.asm src/PlayerAkm_rasm.asm src/akm_build.asm tools/relocate_akm.py
-	@mkdir -p $(OUTDIR)
-	@echo "=== Pass 1: determining Arkos player address ==="
-	@PLAYER_ORG=$$($(ASM) -I src --outprefix=$(OUTDIR) $(SRC) 2>&1 | grep 'AKM_PLAYER_ORG' | sed 's/.*0x//'); \
-	echo "Player ORG: 0x$$PLAYER_ORG"; \
-	echo "=== Compiling Arkos AKM player at 0x$$PLAYER_ORG ===" ; \
-	cd src && $(RASM) akm_build.asm -ob akm_player.bin -DAKM_ORG=0x$$PLAYER_ORG 2>&1 && cd .. ; \
-	PLAYER_SIZE=$$(wc -c < src/akm_player.bin | tr -d ' '); \
-	SONG_ORG=$$(python3 -c "print(format(0x$$PLAYER_ORG + $$PLAYER_SIZE, 'X'))"); \
-	echo "Song ORG: 0x$$SONG_ORG (player + $$PLAYER_SIZE bytes)"; \
-	python3 tools/relocate_akm.py src/title_music.akm src/title_music_relocated.akm $$SONG_ORG
+# The AKM player and relocated song are checked in. Rebuilding them needs
+# RASM, and only matters after changing the song or the player sources. The
+# player is pinned at #93F8 in every build (asserted in ay_music.asm).
+.PRECIOUS: $(AKM)
+music:
+	cd src/core && $(RASM) akm_build.asm -ob akm_player.bin -DAKM_ORG=0x93F8
+	python3 tools/relocate_akm.py src/core/title_music.akm src/core/title_music_relocated.akm \
+		$$(python3 -c "import os; print(format(0x93F8 + os.path.getsize('src/core/akm_player.bin'), 'X'))")
 
-# Photofit face art (needs Pillow). The generated src/photofit_*.inc files
-# are checked in, so the game builds without running these.
+# Photofit face art (needs Pillow). The generated src/photofit/photofit_*.inc
+# files are checked in, so the game builds without running these.
 photofit:
 	python3 tools/photofit/build_data.py
 
 photofit-preview:
 	python3 tools/photofit/preview.py ../photofit-previews
 
-clean:
-	rm -f $(OUTDIR)/nexus.nex $(OUTDIR)/nexus.sym src/akm_player.bin src/title_music_relocated.akm
+# Plays every build in ZEsarUX (see tools/emu).
+test: all
+	python3 tools/emu/test_all.py
 
-run: all
-	$(ZESARUX) --machine TBBlue --snap $(OUTDIR)/nexus.nex
+clean:
+	rm -rf $(OUTDIR)
+
+run: next
+	$(ZESARUX) --machine TBBlue --snap $(OUT_next)
+
+run-v1: v1
+	$(ZESARUX) --machine 128k --tape $(OUT_v1)
+
+run-v2: v2
+	$(ZESARUX) --machine 128k --tape $(OUT_v2)
