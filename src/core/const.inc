@@ -240,10 +240,14 @@ BANK_1_48ROM    EQU #11
 BANK_3_48ROM    EQU #13
 BANK_4_48ROM    EQU #14
 BANK_6_48ROM    EQU #16
+BANK_7_48ROM    EQU #17
 
 ; Memory map: see the version's nexus.asm.
 BANK_HOME       EQU BANK_0_48ROM
 BANK_TITLE      EQU BANK_1_48ROM
+BANK_HARD       EQU BANK_1_48ROM    ; hard reply pool, beside the title picture
+BANK_DIALOGUE   EQU BANK_7_48ROM    ; base reply pool
+TMPL_MAX        EQU 64              ; longest reply line + terminator (tools/check_dialogue.py)
 
 ; IM 2 music interrupt (see music_isr). The vector table sits in bank 2 so
 ; it is there whatever is paged at #C000, and doesn't depend on ROM

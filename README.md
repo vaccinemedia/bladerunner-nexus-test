@@ -33,7 +33,8 @@ make next       # out/nexus.nex
 make run-v1     # load a build in ZEsarUX (128K for v1/v2, TBBlue for the Next)
 make run-v2
 make run
-make test       # play every build in the emulator (about six minutes)
+make check      # check the interrogation text (fits the screen, follows the rules)
+make test       # check, then play every build in the emulator (about six minutes)
 ```
 
 The tape builds load a BASIC loader, the code, the bank-5 strings and then each RAM bank's data, so they need a 128K machine. On the Next, copy `nexus.nex` to the SD card and open it from the browser; the game sets the CPU to 3.5 MHz (its frame timing is a delay loop) and pages in the 48K ROM, whose character set it uses.
@@ -69,9 +70,10 @@ All three builds use the same 16K banks, paged at `#C000` through `#7FFD`:
 |---|---|---|
 | 5 | `#4000` | Screen, low-RAM variables (`#5B00`), glitch strings (`#6000`), stack (`#7FF0`) |
 | 2 | `#8000` | All code, AKM player and song, variables, IM 2 vector table (`#BE00`) |
-| 0 | `#C000` | Home bank: text and beeper samples |
-| 1 | `#C000` | Title picture |
+| 0 | `#C000` | Home bank: text, questions, beeper samples |
+| 1 | `#C000` | Title picture, hard reply pool |
 | 6, 4, 3 | `#C000` | Photofit faces (v2 and Next) |
+| 7 | `#C000` | Base reply pool |
 
 Each `nexus.asm` asserts the limits: code must end below `#BE00`, the low-RAM variables must stay in the printer buffer, and each bank's data must fit in 16K.
 
@@ -109,6 +111,15 @@ Each `nexus.asm` asserts the limits: code must end below `#BE00`, the low-RAM va
 
 - **Title / hiscore attract**: Arkos **AKM** player (custom `title_music.akm`), played 50 times a second by the IM 2 interrupt (`music_isr`).
 - **In-game**: simple **AY** ambient; short **AY** clicks/chirps for UI; **beeper** PCM for win/lose stingers.
+
+## Interrogation text
+
+Each question is built from a template plus a noun and a detail for the chosen topic (8 templates, 8 nouns and 4 details per topic, in [`src/core/data_text.asm`](src/core/data_text.asm) and [`src/core/strings5.asm`](src/core/strings5.asm)). The reply comes from one of two pools:
+
+- **Base pool** — [`src/core/dialogue_base.asm`](src/core/dialogue_base.asm), 12 human and 12 android lines per topic. Humans sound like people; androids use machine words.
+- **Hard pool** — [`src/core/dialogue_hard.asm`](src/core/dialogue_hard.asm), 8 of each per topic. Humans are guarded, tired or curt; androids fake feeling and give themselves away by how they do it (borrowed memories, feelings named rather than felt, too-tidy lists, exact numbers, checking the answer was right).
+
+The hard pool is used for none of the replies in levels 1–5, then a quarter, half, three quarters and all of them in each later block of five levels. The rules are written at the top of `dialogue_base.asm`; a human line must never use machine words, or the text stops being a fair clue. `make check` enforces that and checks every line, with every noun and detail it can be given, fits the text panel.
 
 ## Photofit faces
 

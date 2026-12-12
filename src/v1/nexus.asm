@@ -66,6 +66,8 @@ LowRamVarsEnd     EQU subj_penalty + 1
 bank_blocks:
     DB BANK_TITLE
     DW TitleBankEnd - #C000
+    DB BANK_DIALOGUE
+    DW DialogueBankEnd - #C000
     DB 0
 
 GameCodeEnd:
@@ -135,8 +137,17 @@ LoaderBasicLen EQU LoaderBasicEnd - LoaderBasic
     ORG #C000
 title_scr_data:
     INCBIN "title.scr"
+    INCLUDE "dialogue_hard.asm"
 TitleBankEnd:
+    ASSERT TitleBankEnd <= #10000, "Bank 1 overflow"
     SAVETAP "nexus-v1.tap", HEADLESS, #C000, TitleBankEnd - #C000, #FF
-    DISPLAY "Bank 1 title: ", /D, TitleBankEnd - #C000, " bytes (free ", /D, #10000 - TitleBankEnd, ")"
+    DISPLAY "Bank 1 title + hard replies: ", /D, TitleBankEnd - #C000, " bytes (free ", /D, #10000 - TitleBankEnd, ")"
+    PAGE 7
+    ORG #C000
+    INCLUDE "dialogue_base.asm"
+DialogueBankEnd:
+    ASSERT DialogueBankEnd <= #10000, "Bank 7 overflow"
+    SAVETAP "nexus-v1.tap", HEADLESS, #C000, DialogueBankEnd - #C000, #FF
+    DISPLAY "Bank 7 replies: ", /D, DialogueBankEnd - #C000, " bytes (free ", /D, #10000 - DialogueBankEnd, ")"
     PAGE 0
     END Entry

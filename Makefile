@@ -19,7 +19,7 @@ OUT_next := $(OUTDIR)/nexus.nex
 
 AKM := src/core/akm_player.bin src/core/title_music_relocated.akm
 
-.PHONY: all v1 v2 next clean run run-v1 run-v2 test music photofit photofit-preview
+.PHONY: all v1 v2 next clean run run-v1 run-v2 check test music photofit photofit-preview
 
 all: v1 v2 next
 v1: $(OUT_v1)
@@ -51,8 +51,13 @@ photofit:
 photofit-preview:
 	python3 tools/photofit/preview.py ../photofit-previews
 
+# Checks the interrogation text fits the screen and follows the rules in
+# src/core/dialogue_base.asm.
+check:
+	python3 tools/check_dialogue.py
+
 # Plays every build in ZEsarUX (see tools/emu).
-test: all
+test: check all
 	python3 tools/emu/test_all.py
 
 clean:

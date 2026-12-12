@@ -460,16 +460,17 @@ pick_icon_tokens:
     ld l, a
     ld (token_noun), hl
 
-    ; Detail: detail_ptrs + icon*4 + rng(0-1)*2
+    ; Detail: detail_ptrs + icon*8 + rng(0-3)*2
     pop af
     add a, a
-    add a, a             ; A = icon*4
+    add a, a
+    add a, a             ; A = icon*8
     ld d, 0
     ld e, a
     push de
     call rng_tick
     pop de
-    and 1
+    and 3
     add a, a
     add a, e
     ld e, a
@@ -519,6 +520,21 @@ expand_template:
     xor a
     ld (de), a
     ld hl, response_buffer
+    ld a, (hl)
+    cp '>'
+    jr nz, .et_cap
+    inc hl
+    inc hl
+.et_cap:
+    ld a, (hl)
+    cp 'a'
+    jr c, .et_done
+    cp 'z' + 1
+    jr nc, .et_done
+    sub 'a' - 'A'
+    ld (hl), a
+.et_done:
+    ld hl, response_buffer
     ret
 .et_copy:
     ld a, (hl)
@@ -534,16 +550,17 @@ expand_template:
 ; A = icon index. Returns HL = response_buffer (expanded string).
 ; ================================================================
 pick_and_expand_scenario:
-    ; scenario_tmpl_ptrs + icon*8 + rng(0-3)*2
+    ; scenario_tmpl_ptrs + icon*16 + rng(0-7)*2
     add a, a
     add a, a
-    add a, a             ; A = icon*8
+    add a, a
+    add a, a             ; A = icon*16
     ld d, 0
     ld e, a
     push de
     call rng_tick
     pop de
-    and 3
+    and 7
     add a, a
     add a, e
     ld e, a
@@ -560,8 +577,8 @@ pick_and_expand_scenario:
 ;
 ; Uses first icon, subject type, RNG, and the subject's difficulty
 ; tier. Higher tier -> more likely to pick from the "hard" pool
-; (flat humans / convincingly emotional androids) so the text
-; alone stops betraying the subject's nature as the game ramps.
+; (guarded humans / androids faking feeling, see dialogue_base.asm)
+; so the text gets harder to read as the game ramps.
 ;
 ;   Tier 0 (D1, levels 1-5):   0% hard pool
 ;   Tier 1 (D2, levels 6-10):  25% hard pool
@@ -594,80 +611,102 @@ select_and_build_response:
     cp c
     jp c, .sr_hard_pool
 
-    ; ---- Base pool: existing 8-per-(icon,type) selection ----
-    ld a, (query_icons)
-    cp ICON_NONE
-    jr nz, .sr_has_icon
-    xor a
-.sr_has_icon:
-    ; icon * 16
-    add a, a
-    add a, a
-    add a, a
-    add a, a
-    ld d, a
+    ; ---- Base pool: icon_response_ptrs[icon*24 + type*12 + 0..11] ----
+    call sr_icon
+    ld l, a
+    ld h, 0
+    add hl, hl
+    add hl, hl
+    add hl, hl
+    ld d, h
+    ld e, l
+    add hl, hl
+    add hl, de           ; HL = icon*24
+    ld a, (sr_subj_type)
+    or a
+    jr z, .sr_b_type
+    ld de, 12
+    add hl, de
+.sr_b_type:
+    push hl
+    call rng_tick
+    ld l, a
+    ld h, 0
+    add hl, hl
+    add hl, hl
+    ld d, h
+    ld e, l
+    add hl, hl
+    add hl, de           ; H = rng * 12 / 256 = 0..11
+    ld e, h
+    ld d, 0
+    pop hl
+    add hl, de
+    add hl, hl
+    ld de, icon_response_ptrs
+    add hl, de
+    ld a, BANK_DIALOGUE
+    jr fetch_template
 
-    ; type * 8
+; ---- Hard pool: hard_response_ptrs[icon*16 + type*8 + 0..7] ----
+.sr_hard_pool:
+    call sr_icon
+    add a, a
+    add a, a
+    add a, a
+    add a, a
+    ld d, a              ; D = icon*16
     ld a, (sr_subj_type)
     add a, a
     add a, a
     add a, a
     add a, d
     ld d, a              ; D = icon*16 + type*8
-
     push de
     call rng_tick
     pop de
     and 7
-    add a, d             ; A = final index (0-255)
-
-    ld l, a
-    ld h, 0
-    add hl, hl
-    ld de, icon_response_ptrs
-    add hl, de
-    ld a, (hl)
-    inc hl
-    ld h, (hl)
-    ld l, a              ; HL = template pointer
-    jp expand_template   ; expand and return HL = response_buffer
-
-; ---- Hard pool: hard_response_ptrs[icon*8 + type*4 + rng(0-3)*2] ----
-.sr_hard_pool:
-    ld a, (query_icons)
-    cp ICON_NONE
-    jr nz, .sr_h_has_icon
-    xor a
-.sr_h_has_icon:
-    ; icon * 8
-    add a, a
-    add a, a
-    add a, a
-    ld d, a
-
-    ; type * 4
-    ld a, (sr_subj_type)
-    add a, a
-    add a, a
     add a, d
-    ld d, a              ; D = icon*8 + type*4
-
-    push de
-    call rng_tick
-    pop de
-    and 3
-    add a, d             ; A = final index (0-127)
-
     ld l, a
     ld h, 0
     add hl, hl
     ld de, hard_response_ptrs
     add hl, de
+    ld a, BANK_HARD
+    ; fall through
+
+; A = bank holding the pool, HL = address of the line's DW in that bank.
+; Copies the line to tmpl_buf so the tokens it refers to (home bank and
+; bank 5) are visible while it is expanded.
+fetch_template:
+    push hl
+    call page_in
+    pop hl
     ld a, (hl)
     inc hl
     ld h, (hl)
     ld l, a
+    ld de, tmpl_buf
+.ft_copy:
+    ld a, (hl)
+    ld (de), a
+    inc hl
+    inc de
+    or a
+    jr nz, .ft_copy
+    call page_home
+    ld hl, tmpl_buf
     jp expand_template
+
+; A = first query icon, or icon 0 when none is selected
+sr_icon:
+    ld a, (query_icons)
+    cp ICON_NONE
+    ret nz
+    xor a
+    ret
+
+tmpl_buf:      DS TMPL_MAX
 
 sr_subj_type:  DB 0
 

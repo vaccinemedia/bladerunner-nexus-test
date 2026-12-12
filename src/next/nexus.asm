@@ -119,8 +119,10 @@ GlitchStringsLen EQU GlitchStringsEnd - GlitchStringsStart
     ORG #C000
 title_scr_data:
     INCBIN "title.scr"
+    INCLUDE "dialogue_hard.asm"
 TitleBankEnd:
-    DISPLAY "Bank 1 title: ", /D, TitleBankEnd - #C000, " bytes (free ", /D, #10000 - TitleBankEnd, ")"
+    ASSERT TitleBankEnd <= #10000, "Bank 1 overflow"
+    DISPLAY "Bank 1 title + hard replies: ", /D, TitleBankEnd - #C000, " bytes (free ", /D, #10000 - TitleBankEnd, ")"
     MMU 6 7, 6 * 2
     INCLUDE "photofit6.asm"
     DISPLAY "Photofit bank 6: ", /D, pf6.End - #C000, " bytes + buffers (free ", /D, #10000 - (pf6.attrs + PF_SH / 8 * PF_SW), ")"
@@ -130,6 +132,12 @@ TitleBankEnd:
     MMU 6 7, 3 * 2
     INCLUDE "photofit3.asm"
     DISPLAY "Photofit bank 3: ", /D, pf3.End - #C000, " bytes (free ", /D, #10000 - pf3.End, ")"
+    MMU 6 7, 7 * 2
+    ORG #C000
+    INCLUDE "dialogue_base.asm"
+DialogueBankEnd:
+    ASSERT DialogueBankEnd <= #10000, "Bank 7 overflow"
+    DISPLAY "Bank 7 replies: ", /D, DialogueBankEnd - #C000, " bytes (free ", /D, #10000 - DialogueBankEnd, ")"
     MMU 6 7, 0 * 2
 
 ; The NEX loader puts every bank in place, maps bank 0 at #C000 and starts
