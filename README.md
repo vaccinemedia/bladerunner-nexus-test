@@ -111,7 +111,7 @@ Each `nexus.asm` asserts the limits: code must end below `#BE00`, the low-RAM va
 ### Audio
 
 - **Title / hiscore attract**: Arkos **AKM** player (custom `title_music.akm`), played 50 times a second by the IM 2 interrupt (`music_isr`).
-- **In-game**: simple **AY** ambient heartbeat (on the Next it plays on the second AY chip, the beat in the middle and its echoes bouncing left, right, left); short **AY** clicks/chirps for UI; **beeper** PCM for win/lose stingers.
+- **In-game**: simple **AY** ambient heartbeat, the beat in the middle and its echoes bouncing left, right, left. On the Next it plays on the second AY chip; on a 128K it spreads across the AY's three channels, which needs a stereo (ABC or ACB) AY, as on many clones, mods and emulators, and sounds as before in mono. It stays on channel A while a sound effect is playing; short **AY** clicks/chirps for UI; **beeper** PCM for win/lose stingers.
 
 ## Interrogation text
 
