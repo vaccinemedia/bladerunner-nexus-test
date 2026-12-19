@@ -100,8 +100,8 @@ schedule_subtle_glitch:
 ; entry and after each glitch fires.
 ;
 ;   Early (level 5-16)   : 300..555 frames  (~6..11s)
-;   Mid   (level 17-21)  : 120..375 frames  (~2.4..7.5s)
-;   Late  (level 22-24)  : 40..167 frames   (~0.8..3.4s)
+;   Mid   (level 17-20)  : 120..375 frames  (~2.4..7.5s)
+;   Late  (level 21-24)  : 40..167 frames   (~0.8..3.4s)
 ; -----------------------------------------------------------------
 set_wait_from_level:
     ld a, (level_num)

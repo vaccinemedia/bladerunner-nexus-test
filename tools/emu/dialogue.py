@@ -1,8 +1,9 @@
 """Ask questions in a running build and check every reply the game prints
 against the source: at the first subject's difficulty every reply must be a
 base-pool line for the subject's real type; with the difficulty forced to
-the top tier, every reply must be a hard-pool line; with every topic
-guarded, every reply must be a deflection.
+the top tier, every reply must be a base- or hard-pool line of that type,
+mostly hard; with every topic guarded, every reply must be one of that
+type's deflections.
 Usage: python3 tools/emu/dialogue.py [v1|v2|next] [asks per phase] [port]"""
 import os, re, sys, time
 from zrcp import boot, symbols
@@ -31,7 +32,8 @@ def pool(prefix, t):
 
 
 POOLS = {(p, t): pool(p, t) for p in ("ir", "hr") for t in "ha"}
-POOLS[("gd", "h")] = POOLS[("gd", "a")] = {v for k, v in strings.items() if re.match(r"gd_\d+$", k)}
+for t in "ha":
+    POOLS[("gd", t)] = {v for k, v in strings.items() if re.match(rf"gd{t}_\d+$", k)}
 
 build = sys.argv[1] if len(sys.argv) > 1 else "next"
 asks = int(sys.argv[2]) if len(sys.argv) > 2 else 20
@@ -52,7 +54,7 @@ try:
             z.cmd(f"write-memory {SYM['current_subject'] + SUBJ_DIFFICULTY} 5")
         if phase == "guarded":
             z.cmd(f"write-memory {SYM['guard_mask']} 255 255")
-        ok = bad = 0
+        ok = bad = hard = 0
         for i in range(asks):
             for c in "qaop"[i % 4] * (i % 3 + 1) + " ":
                 key(c); time.sleep(0.15)
@@ -63,12 +65,15 @@ try:
             reply = raw[:raw.index(0)].decode("latin-1")
             if reply in POOLS[(prefix, t_)]:
                 ok += 1
+                hard += prefix == "hr"
+            elif phase == "hard" and reply in POOLS[("ir", t_)]:
+                ok += 1
             else:
                 bad += 1
                 where = [k for k, v in POOLS.items() if reply in v]
                 print(f"  {phase}: unexpected reply {reply!r} (found in {where})")
         print(f"[{build}] {'human' if human else 'android'} subject, {phase} pool: {ok} correct, {bad} wrong")
-        failed |= bad > 0 or ok == 0
+        failed |= bad > 0 or ok == 0 or (phase == "hard" and hard * 2 < ok)
 finally:
     emu.kill()
 sys.exit(1 if failed else 0)

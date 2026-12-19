@@ -2,7 +2,7 @@
 """Check the interrogation text: every scenario and reply, expanded with
 every noun and detail it can be given, must fit the text panel (23 columns;
 4 rows for the question, 3 for the reply), every reply line must fit
-TMPL_MAX, and no human line or guarded-topic deflection may use the android
+TMPL_MAX, and no human line (replies or refusals) may use the android
 vocabulary.
 Usage: python3 tools/check_dialogue.py"""
 import os, re, sys
@@ -44,11 +44,12 @@ for icon in range(16):
         if rows(worst) > SCENARIO_ROWS:
             errors.append(f"st{icon}_{k}: question too long: {worst!r}")
 for label, t in strings.items():
-    if re.match(r"gd_\d+$", label):
+    m = re.match(r"gd([ha])_\d+$", label)
+    if m:
         if len(t) + 1 > TMPL_MAX or rows(t) > REPLY_ROWS:
             errors.append(f"{label}: deflection too long: {t!r}")
-        if MACHINE.search(t):
-            errors.append(f"{label}: deflection uses machine words: {t!r}")
+        if m.group(1) == "h" and MACHINE.search(t):
+            errors.append(f"{label}: human deflection uses machine words: {t!r}")
         continue
     m = re.match(r"(ir|hr)_([a-z]+)_([ha])\d+$", label)
     if not m:

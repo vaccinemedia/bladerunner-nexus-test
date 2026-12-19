@@ -299,6 +299,7 @@ interrogation_frame:
 
 ; ---- Ask question (core gameplay) ----
 .int_ask:
+    call glitch_font_restore
     ; On the mirror level, ASK is repurposed: instead of firing the
     ; normal Voight-Kampff logic, we show one of Deckard's rotating
     ; self-doubt fragments in the reply band.

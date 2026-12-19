@@ -8,8 +8,8 @@
 ; pick_random_glitch_kind — returns a random subtle kind in A.
 ; Uses a weighted lookup table, gentlest effects first: before
 ; GLITCH_LOUD_LEVEL only the first 16 entries can come up, before
-; GLITCH_MID_LEVEL the first 24, and only then the full-screen strobe,
-; inversion and tape stripes, so the glitches grow with the game.
+; GLITCH_TEXT_LEVEL the first 28, and only then the font swap, which
+; makes the replies unreadable while it lasts.
 ; -----------------------------------------------------------------
 pick_random_glitch_kind:
     ld a, (level_num)
@@ -17,12 +17,12 @@ pick_random_glitch_kind:
     cp GLITCH_LOUD_LEVEL
     jr c, .pick
     ld c, 31
-    cp GLITCH_MID_LEVEL
+    cp GLITCH_TEXT_LEVEL
     jr nc, .pick
 .loud:
     call rng_tick
     and 31
-    cp 24
+    cp 28
     jr nc, .loud
     jr .picked
 .pick:
@@ -60,24 +60,24 @@ subtle_dispatch:
     DW subtle_font_swap               ; 8  (new)
     DW subtle_tape_load               ; 9  (new)
 
-; 32-entry weighted kind selector, in three blocks by how much of the
-; screen the effect takes over.
-;   0-15  gentle: ghost text 6, border ripple 4, portrait colours 3,
-;         gauge spike 2, portrait static 1
-;   16-23 louder: whole-screen dimming 3, font swap 3, portrait static 2
-;   24-31 full-screen: FLASH strobe 3, ink/paper swap 3, tape stripes 2
+; 32-entry weighted kind selector, in three blocks by how much the
+; effect gets in the player's way.
+;   0-15  gentle: ghost text 5, border ripple 4, portrait colours 3,
+;         gauge spike 2, tape stripes in the border 2
+;   16-27 whole-screen colours, text still readable: dimming 3,
+;         portrait static 3, FLASH strobe 3, ink/paper swap 3
+;   28-31 font swap 4
 glitch_kind_weights:
-    DB GK_GHOST, GK_GHOST, GK_GHOST, GK_GHOST, GK_GHOST, GK_GHOST
+    DB GK_GHOST, GK_GHOST, GK_GHOST, GK_GHOST, GK_GHOST
     DB GK_BORDER, GK_BORDER, GK_BORDER, GK_BORDER
     DB GK_ATTR, GK_ATTR, GK_ATTR
     DB GK_GAUGE, GK_GAUGE
-    DB GK_STATIC
+    DB GK_TAPE, GK_TAPE
     DB GK_BRIGHT, GK_BRIGHT, GK_BRIGHT
-    DB GK_FONT, GK_FONT, GK_FONT
-    DB GK_STATIC, GK_STATIC
+    DB GK_STATIC, GK_STATIC, GK_STATIC
     DB GK_FLASH, GK_FLASH, GK_FLASH
     DB GK_INVERT, GK_INVERT, GK_INVERT
-    DB GK_TAPE, GK_TAPE
+    DB GK_FONT, GK_FONT, GK_FONT, GK_FONT
     ASSERT $ - glitch_kind_weights == 32
 
 ; ----- Effect 4: whole-screen BRIGHT bit toggle -----
@@ -292,6 +292,19 @@ subtle_font_swap:
     ld (screen_drawn), a
     ld (subtle_state), a
     ret
+
+; Called when the player asks a question: ends a font swap at once, so a
+; reply is never printed in the garbage font.
+glitch_font_restore:
+    ld a, (subtle_kind)
+    cp GK_FONT
+    ret nz
+    ld a, (subtle_state)
+    or a
+    ret z
+    xor a
+    ld (subtle_timer), a
+    jr subtle_font_swap.sfw_restore
 
 ; ----- Effect 9: fake tape-load stripes -----------------------------
 ; Runs a burst of tight border-colour toggles at the start of each

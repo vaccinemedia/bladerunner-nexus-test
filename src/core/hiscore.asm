@@ -521,7 +521,7 @@ start_new_game:
     ; Subtle-tier glitches are now driven by a continuous scheduler in
     ; glitch.asm rather than a fixed roll, so we only need to reset its
     ; state here.
-    ; Med window: GLITCH2_LO..GLITCH2_HI (5 wide: 12..16)
+    ; Med window: GLITCH2_LO..GLITCH2_HI (5 wide: 10..14)
     call rng_tick
     and 7
 .sng_roll2:
@@ -532,7 +532,7 @@ start_new_game:
 .sng_roll2_ok:
     add a, GLITCH2_LO
     ld (glitch_level_2), a
-    ; Crash window: GLITCH3_LO..GLITCH3_HI (4 wide: 19..22)
+    ; Crash window: GLITCH3_LO..GLITCH3_HI (4 wide: 17..20)
     call rng_tick
     and 3
     add a, GLITCH3_LO

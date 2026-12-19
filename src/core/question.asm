@@ -298,8 +298,45 @@ compute_gauges:
 .cg_f_no_over:
     ld (flush_gauge), a
 
+    call sr_is_guarded
+    call nz, refusal_gauges
+
     ; --- Compute pattern flag ---
     call compute_pattern
+    ret
+
+; A refused topic still shows on the gauges: a human's jump as if a nerve
+; was hit (a little less in the last tier), an android's stay exactly
+; where they were.
+refusal_gauges:
+    ld a, (cg_type)
+    or a
+    jr nz, .android
+    ld bc, REFUSE_PUPIL << 8 | REFUSE_FLUSH
+    ld a, (pcs_tier)
+    cp 4
+    jr c, .bump
+    ld bc, REFUSE_PUPIL_LATE << 8 | REFUSE_FLUSH_LATE
+.bump:
+    ld a, (pupil_gauge)
+    add a, b
+    call .clamp
+    ld (pupil_gauge), a
+    ld a, (flush_gauge)
+    add a, c
+    call .clamp
+    ld (flush_gauge), a
+    ret
+.clamp:
+    cp GAUGE_BAR_W + 1
+    ret c
+    ld a, GAUGE_BAR_W
+    ret
+.android:
+    ld a, (prev_pupil)
+    ld (pupil_gauge), a
+    ld a, (prev_flush)
+    ld (flush_gauge), a
     ret
 
 ; Temporaries for compute_gauges
@@ -583,8 +620,8 @@ pick_and_expand_scenario:
 ;   Tier 0 (D1, levels 1-7):   0% hard pool
 ;   Tier 1 (D2, levels 8-12):  25% hard pool
 ;   Tier 2 (D3, levels 13-17): 50% hard pool
-;   Tier 3 (D4, levels 18-21): 75% hard pool
-;   Tier 4 (D5, levels 22-25): 100% hard pool
+;   Tier 3+ (levels 18-25):    75% hard pool, so a clearer reply still
+;                              turns up now and then
 ; (level_tier in subjects.asm)
 ;
 ; Returns HL = response_buffer (expanded string).
@@ -594,31 +631,20 @@ select_and_build_response:
     ld a, (hl)
     ld (sr_subj_type), a
 
-    ; Difficulty tier = subject.difficulty - 1, clamped 0..4.
+    ; Difficulty tier = subject.difficulty - 1, clamped 0..3.
     ld a, (current_subject + SUBJ_DIFFICULTY)
     or a
     jr z, .sr_tier_ok                  ; guard: shouldn't be 0
     dec a
 .sr_tier_ok:
-    cp 5
+    cp 4
     jr c, .sr_tier_clamped
-    ld a, 4
+    ld a, 3
 .sr_tier_clamped:
-    ld c, a                            ; C = tier 0..4
+    ld c, a                            ; C = tier 0..3
 
     ; A topic this subject guards gets a deflection, whatever the tier.
-    call sr_icon
-    inc a
-    ld b, a
-    ld hl, (guard_mask)
-.sr_guard_bit:
-    dec b
-    jr z, .sr_guard_test
-    srl h
-    rr l
-    jr .sr_guard_bit
-.sr_guard_test:
-    bit 0, l
+    call sr_is_guarded
     jr nz, .sr_guarded
 
     ; Roll 0..3. If roll < tier, pick from the hard pool this turn.
@@ -691,14 +717,25 @@ select_and_build_response:
     ld a, BANK_HARD
     jr fetch_template
 
-; ---- Guarded topic: guard_ptrs[0..15], the same lines for both types ----
+; ---- Guarded topic: guard_h_ptrs or guard_a_ptrs[0..15] ----
 .sr_guarded:
     call rng_tick
     and 15
+    ld b, a
+    ld a, (sr_subj_type)
+    or a
+    ld hl, guard_h_ptrs
+    jr z, .sr_guard_line
+    ld hl, guard_a_ptrs
+    ld a, (pcs_tier)
+    cp GUARD_SUBTLE_TIER
+    jr c, .sr_guard_line
+    set 3, b                           ; only the subtle lines, 8-15
+.sr_guard_line:
+    ld a, b
     add a, a
-    ld l, a
-    ld h, 0
-    ld de, guard_ptrs
+    ld e, a
+    ld d, 0
     add hl, de
     ld a, BANK_HOME
     ; fall through
@@ -725,6 +762,22 @@ fetch_template:
     call page_home
     ld hl, tmpl_buf
     jp expand_template
+
+; NZ if the subject guards the topic of the first query icon
+sr_is_guarded:
+    call sr_icon
+    inc a
+    ld b, a
+    ld hl, (guard_mask)
+.bit:
+    dec b
+    jr z, .test
+    srl h
+    rr l
+    jr .bit
+.test:
+    bit 0, l
+    ret
 
 ; A = first query icon, or icon 0 when none is selected
 sr_icon:

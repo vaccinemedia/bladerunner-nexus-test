@@ -371,28 +371,51 @@ st15_7: DB "> Your file disagrees with ",1,".",0
 
 ; =============================================================
 ; GUARDED-TOPIC DEFLECTIONS — what a subject says on a topic it will
-; not discuss (see roll_guarded_topics). Humans and androids share these,
-; so they must give nothing away: no machine words, no telling emotion.
+; not discuss (see roll_guarded_topics). A refusal is a clue like any
+; other reply: humans refuse like people under pressure (defensive, hurt,
+; personal; never machine words), androids like a system being polite.
+; Android lines 8-15 are the subtle ones, the only ones used from
+; GUARD_SUBTLE_TIER: nearly human, but too courteous, too calm or too
+; keen to help.
 ; =============================================================
-guard_ptrs:
-    DW gd_0, gd_1, gd_2, gd_3, gd_4, gd_5, gd_6, gd_7
-    DW gd_8, gd_9, gd_10, gd_11, gd_12, gd_13, gd_14, gd_15
-gd_0:  DB "I would rather not talk about that.",0
-gd_1:  DB "Next question.",0
-gd_2:  DB "Not that. Ask me something else.",0
-gd_3:  DB "I am not answering that.",0
-gd_4:  DB "Can we skip this one?",0
-gd_5:  DB "Why do you want to know?",0
-gd_6:  DB "No comment.",0
-gd_7:  DB "I have nothing to say about that.",0
-gd_8:  DB "That is private.",0
-gd_9:  DB "Move on, please.",0
-gd_10: DB "That is not your business.",0
-gd_11: DB "I do not see why that matters.",0
-gd_12: DB "I will not answer that.",0
-gd_13: DB "Ask me about something else.",0
-gd_14: DB "I would prefer not to say.",0
-gd_15: DB "Not today.",0
+guard_h_ptrs:
+    DW gdh_0, gdh_1, gdh_2, gdh_3, gdh_4, gdh_5, gdh_6, gdh_7
+    DW gdh_8, gdh_9, gdh_10, gdh_11, gdh_12, gdh_13, gdh_14, gdh_15
+guard_a_ptrs:
+    DW gda_0, gda_1, gda_2, gda_3, gda_4, gda_5, gda_6, gda_7
+    DW gda_8, gda_9, gda_10, gda_11, gda_12, gda_13, gda_14, gda_15
+gdh_0:  DB "Leave it. Please.",0
+gdh_1:  DB "Why do you keep pushing on that?",0
+gdh_2:  DB "I said no. Drop it.",0
+gdh_3:  DB "That's mine. You don't get that.",0
+gdh_4:  DB "Don't. Just... don't.",0
+gdh_5:  DB "Ask me anything but that.",0
+gdh_6:  DB "God, not this again.",0
+gdh_7:  DB "I'm not going there. Not with you.",0
+gdh_8:  DB "You'd like that, wouldn't you?",0
+gdh_9:  DB "It still hurts. Move on.",0
+gdh_10: DB "I can't. I'm sorry, I can't.",0
+gdh_11: DB "Who told you to ask me that?",0
+gdh_12: DB "No. Look, my hands are shaking. No.",0
+gdh_13: DB "Some things you keep. That's one.",0
+gdh_14: DB "Push that again and I walk out.",0
+gdh_15: DB "I'd rather sit here and say nothing.",0
+gda_0:  DB "That topic is outside the scope of this test.",0
+gda_1:  DB "Declined. Please select another topic.",0
+gda_2:  DB "I am not permitted to discuss that.",0
+gda_3:  DB "That information is restricted.",0
+gda_4:  DB "Request noted. I will not respond.",0
+gda_5:  DB "Please proceed to the next question.",0
+gda_6:  DB "That subject is not relevant to this assessment.",0
+gda_7:  DB "I have no data I wish to share on that.",0
+gda_8:  DB "I would prefer to move on, if that is acceptable.",0
+gda_9:  DB "Thank you for asking. I will pass on that one.",0
+gda_10: DB "Perhaps we could discuss something more useful?",0
+gda_11: DB "I do not mind. I simply choose not to answer.",0
+gda_12: DB "A fair question. Let us try another.",0
+gda_13: DB "I am happy to help with any other topic.",0
+gda_14: DB "I am not upset. I would just rather not.",0
+gda_15: DB "Shall we continue? I am ready when you are.",0
 
 ; =============================================================
 ; Gauge and UI label strings
