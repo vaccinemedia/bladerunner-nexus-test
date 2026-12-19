@@ -8,7 +8,7 @@ One source tree, three games:
 |---|---|---|---|
 | **v1** | `out/nexus-v1.tap` | ZX Spectrum 128K / +2 / +2A / +3 | Block portraits |
 | **v2** | `out/nexus-v2.tap` | ZX Spectrum 128K / +2 / +2A / +3 | Line-drawn photofits |
-| **next** | `out/nexus.nex` | ZX Spectrum Next | Line-drawn photofits |
+| **next** | `out/nexus.nex` | ZX Spectrum Next | Painted full-colour portraits |
 
 The game itself (rules, questions, subjects, scoring, glitches, music) is written once and shared by all three, so a bug fix there reaches every version. Anything that is specific to one version lives in that version's own folder (see [Where code goes](#where-code-goes)).
 
@@ -58,13 +58,13 @@ Each build assembles its own `nexus.asm` with an include path, searched in order
 | [`src/v2/`](src/v2/) | v2 only: its `nexus.asm` (memory layout and tape output). |
 | [`src/next/`](src/next/) | Next only: `.nex` packaging, Next start-up and system code. **Next-only enhancements** (extra graphics modes, sprites, extra sound, faster CPU, more memory) go here. |
 
-Where a shared file needs something that differs between versions, it includes a small file by name and each version supplies its own copy. For example, `core/game.asm` includes `li_page.inc` (the level-intro layout), `li_extra.inc` and `face_eyes.inc` (how stress turns the eyes red), which come from `src/v1/` for v1 and from `src/photofit/` for v2 and the Next. To give the Next its own version of something shared, use the same pattern: move that piece into an include file, keep the current code in `src/core/` (or `src/photofit/`), and put the Next's copy under the same name in `src/next/`.
+Where a shared file needs something that differs between versions, it includes a small file by name and each version supplies its own copy. For example, `core/game.asm` includes `li_page.inc` (the level-intro layout), `li_extra.inc` and `face_eyes.inc` (how stress turns the eyes red), which come from `src/v1/` for v1, from `src/photofit/` for v2 and from `src/next/` for the Next (which replaces `photofit.asm` and `face_eyes.inc` with its painted faces). sjasmplus actually tries the last `-I` folder first for a file included from another folder, so the Makefile passes the folders in reverse to get this order. To give the Next its own version of something shared, use the same pattern: move that piece into an include file, keep the current code in `src/core/` (or `src/photofit/`), and put the Next's copy under the same name in `src/next/`.
 
 Constants: [`src/core/const.inc`](src/core/const.inc) holds the shared ones; [`src/zx128/zx128.inc`](src/zx128/zx128.inc), [`src/photofit/photofit.inc`](src/photofit/photofit.inc) and [`src/next/next.inc`](src/next/next.inc) add their own.
 
 ## Memory map
 
-All three builds use the same 16K banks, paged at `#C000` through `#7FFD`:
+All three builds use the same 16K banks, paged at `#C000` through `#7FFD` (the Next's extra banks are reached through its 8K memory slots instead):
 
 | Bank | Address | Contents |
 |---|---|---|
@@ -72,9 +72,12 @@ All three builds use the same 16K banks, paged at `#C000` through `#7FFD`:
 | 2 | `#8000` | All code, AKM player and song, variables, IM 2 vector table (`#BE00`) |
 | 0 | `#C000` | Home bank: text, questions, beeper samples |
 | 1 | `#C000` | Title picture (v1, v2), hard reply pool |
-| 6, 4, 3 | `#C000` | Photofit faces (v2 and Next) |
+| 6, 4, 3 | `#C000` | Photofit faces (v2) |
 | 7 | `#C000` | Base reply pool |
 | 8, 9, 10 | Layer 2 | Full-colour title picture (Next only; its palette is in bank 5) |
+| 11, 12 | `#E000` | Title tune (Next only) |
+| 13, 14, 15 | Layer 2 | The game's Layer 2 screen, holding the current subject's face at both sizes (Next only) |
+| 16-44 | `#C000` | Painted faces and their palettes (Next only) |
 
 Each `nexus.asm` asserts the limits: code must end below `#BE00`, the low-RAM variables must stay in the printer buffer, and each bank's data must fit in 16K.
 
@@ -133,6 +136,12 @@ The art is drawn in code in [`tools/photofit/features.py`](tools/photofit/featur
 1. `make photofit-preview` writes Spectrum-accurate sheets to `../photofit-previews` (outside the repo).
 2. `make photofit` regenerates `src/photofit/photofit_*.inc` (needs Pillow).
 3. Rebuild as usual; v2 and the Next both pick up the new faces.
+
+## Next faces
+
+On the Next, every subject has a painted portrait in full colour instead of a photofit: [`assets/next/faces/`](assets/next/faces/) holds one per name in `subj_names` (named after the first name, in lower case) plus `mirror.jpg` for the mirror level. **`make faces`** (needs Pillow) converts them for the Next and writes a preview sheet to `out/faces_preview.png`.
+
+Each face is stored once at the dossier size, 96×144 with its own 256 colours. When a subject is picked, both copies are drawn into the game's Layer 2 screen: full size for the level intro and, dropping every third row and column, 64×96 for the interrogation. Each screen shows its copy through Layer 2 scroll and clip, behind the ordinary screen's see-through black. The pixels across the eyes have palette entries 224-255 to themselves, so the red eye flash just swaps those 32 colours: the darkest of them (pupils, irises, lashes) glow red. Glitches still draw over the portrait, and the portrait repair clears them away.
 
 ## Next title picture
 

@@ -19,18 +19,22 @@ OUT_next := $(OUTDIR)/nexus.nex
 
 AKM := src/core/akm_player.bin src/core/title_music_relocated.akm
 
-.PHONY: all v1 v2 next clean run run-v1 run-v2 check test music title-tune photofit photofit-preview
+.PHONY: all v1 v2 next clean run run-v1 run-v2 check test music title-tune photofit photofit-preview faces
 
 all: v1 v2 next
 v1: $(OUT_v1)
 v2: $(OUT_v2)
 next: $(OUT_next)
 
+# sjasmplus tries the last -I folder first for a file included from another
+# folder, so the folders are passed in reverse.
+reverse = $(if $(1),$(call reverse,$(wordlist 2,$(words $(1)),$(1))) $(firstword $(1)))
+
 # $(1) = build name. Rebuilds when any file in that build's folders changes.
 define BUILD
 $$(OUT_$(1)): $$(foreach d,$$(DIRS_$(1)),$$(wildcard src/$$(d)/*)) $(AKM)
 	@mkdir -p $(OUTDIR)
-	$(ASM) $$(foreach d,$$(DIRS_$(1)),-I src/$$(d)) --outprefix=$(OUTDIR)/ --sym=$(OUTDIR)/$(1).sym src/$(1)/nexus.asm
+	$(ASM) $$(foreach d,$$(call reverse,$$(DIRS_$(1))),-I src/$$(d)) --outprefix=$(OUTDIR)/ --sym=$(OUTDIR)/$(1).sym src/$(1)/nexus.asm
 endef
 $(foreach b,v1 v2 next,$(eval $(call BUILD,$(b))))
 
@@ -52,6 +56,11 @@ title-tune:
 # files are checked in, so the game builds without running these.
 photofit:
 	python3 tools/photofit/build_data.py
+
+# The Next's painted faces (needs Pillow): writes src/next/faces*.inc,
+# faces.bin and face_pal.bin, which are checked in, and out/faces_preview.png.
+faces:
+	python3 tools/next_faces.py
 
 photofit-preview:
 	python3 tools/photofit/preview.py ../photofit-previews

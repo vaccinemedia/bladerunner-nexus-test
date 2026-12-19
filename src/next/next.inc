@@ -5,6 +5,12 @@ PLUS3_ROM_HIGH  EQU #04             ; #1FFD bit 2: ROM 2/3 pair, so bit 4 of #7F
 NR_CPU_SPEED    EQU #07             ; Next register: 0 = 3.5 MHz
 NR_PERIPH3      EQU #08             ; bit 1: TurboSound (three AY chips)
 NR_L2_BANK      EQU #12             ; Layer 2 screen's first 16K bank
+NR_L2_SCROLLX   EQU #16
+NR_L2_SCROLLY   EQU #17
+NR_CLIP_L2      EQU #18             ; write x1, x2, y1, y2 in turn
+NR_CLIP_CTRL    EQU #1c
+CLIP_RESET_L2   EQU %00000001
+NR_MMU6         EQU #56
 NR_LAYERS       EQU #15             ; bits 4-2: layer order
 NR_PAL_INDEX    EQU #40
 NR_PAL_VALUE8   EQU #41
@@ -15,6 +21,9 @@ PORT_NEXTDATA   EQU #253b
 PORT_LAYER2     EQU #123b           ; bit 1: Layer 2 visible
 PORT_AY_SEL     EQU #fffd           ; also selects the AY chip, with bit 7 set
 L2_BANK         EQU 8               ; banks 8-10 hold the 256x192 Layer 2 picture
+L2_GAME_BANK    EQU 13              ; banks 13-15: the game's Layer 2 screen (faces)
+FACES_PAGE      EQU 16 * 2          ; 8K pages of face pixels (tools/next_faces.py)
+PAL_PAGE        EQU FACES_PAGE + FACE_PAGES ; then their palettes
 LAYERS_SUL      EQU %00001000       ; sprites, then ULA, then Layer 2 at the back
 PAL_ULA         EQU %00000000       ; NR_PAL_CTRL: write the first ULA palette
 PAL_L2          EQU %00010000       ; NR_PAL_CTRL: write the first Layer 2 palette

@@ -1,9 +1,9 @@
 ; Nexus — ZX Spectrum Next, photofit faces. Builds out/nexus.nex.
 ; Memory map (16K banks, paged at #C000 through #7FFD as on the 128K): bank 5
 ; #4000 screen, low vars, strings, stack; bank 2 #8000 all code; bank 0 #C000
-; text and samples; bank 1 hard replies; banks 6, 4, 3 photofit faces; bank 7
-; base replies; banks 8-10 the Layer 2 title picture; banks 11-12 the
-; title tune.
+; text and samples; bank 1 hard replies; bank 7 base replies; banks 8-10 the
+; Layer 2 title picture; banks 11-12 the title tune; banks 13-15 the game's
+; Layer 2 screen; banks 16-44 the painted faces and their palettes.
     OPT --zxnext
     DEVICE ZXSPECTRUMNEXT
     ORG #7fff
@@ -11,6 +11,7 @@
     ORG #8000
     INCLUDE "const.inc"
     INCLUDE "title_tune.inc"
+    INCLUDE "faces_size.inc"
     INCLUDE "next.inc"
     INCLUDE "photofit.inc"
 
@@ -46,7 +47,6 @@ Entry:
     ; dependent AKM player binary. Putting glitch/mirror here reclaims
     ; the 2.3 KB the removed sample data would have wasted as padding.
     INCLUDE "zx_sys.asm"
-    INCLUDE "layer2.asm"
     INCLUDE "draw.asm"
     INCLUDE "input.asm"
     INCLUDE "glitch.asm"
@@ -57,6 +57,7 @@ Entry:
     INCLUDE "glitch_effects.asm"
     INCLUDE "ay_outro.asm"
     INCLUDE "photofit.asm"
+    INCLUDE "layer2.asm"
     INCLUDE "question.asm"
     INCLUDE "subjects.asm"
     INCLUDE "title.asm"
@@ -67,15 +68,8 @@ Entry:
     ; Only variables that require a specific initial value at load time
     ; live in the code image. Everything else is EQU'd to low-RAM below.
     INCLUDE "vars.asm"
-; Photofit face of the current subject, chosen by pf_select. Read by the
-; photofit banks, so these must stay in always-mapped RAM.
-pf_sel            EQU subj_penalty + 1             ; PF_SEL_LEN feature indices
-pf_skin           EQU pf_sel + PF_SEL_LEN          ; must follow pf_sel (Deckard copy)
-pf_hairc          EQU pf_skin + 1
-pf_rng            EQU pf_hairc + 1                 ; DW
-pf_built          EQU pf_rng + 2                   ; 0 = interrogation face needs building
-pf_eye_attr       EQU pf_built + 1                 ; eye cells' resting attribute
-LowRamVarsEnd     EQU pf_eye_attr + 1
+pf_face           EQU subj_penalty + 1             ; painted face shown, from pf_select
+LowRamVarsEnd     EQU pf_face + 1
     ; The printer buffer is only 256 bytes; #5C00 upwards is the system
     ; variable area and clobbering it will hang the machine.
     ASSERT LowRamVarsEnd <= #5C00, "Low-RAM variables overran the printer buffer"
@@ -120,8 +114,8 @@ GlitchStringsLen EQU GlitchStringsEnd - GlitchStringsStart
     DISPLAY "Bank 5 strings at #6000: ", /D, GlitchStringsLen, " bytes (free below stack ", /D, #7F80 - GlitchStringsEnd, ")"
 
 ; -----------------------------------------------------------------
-; Paged banks at #C000: hard replies, then the photofit faces. The title
-; picture is a Layer 2 screen in banks 8-10.
+; Paged banks at #C000: hard replies and base replies. The title picture is
+; a Layer 2 screen in banks 8-10; the faces are read through #C000 by 8K page.
 ; -----------------------------------------------------------------
     MMU 6 7, 1 * 2
     ORG #C000
@@ -129,15 +123,6 @@ GlitchStringsLen EQU GlitchStringsEnd - GlitchStringsStart
 TitleBankEnd:
     ASSERT TitleBankEnd <= #10000, "Bank 1 overflow"
     DISPLAY "Bank 1 hard replies: ", /D, TitleBankEnd - #C000, " bytes (free ", /D, #10000 - TitleBankEnd, ")"
-    MMU 6 7, 6 * 2
-    INCLUDE "photofit6.asm"
-    DISPLAY "Photofit bank 6: ", /D, pf6.End - #C000, " bytes + buffers (free ", /D, #10000 - (pf6.attrs + PF_SH / 8 * PF_SW), ")"
-    MMU 6 7, 4 * 2
-    INCLUDE "photofit4.asm"
-    DISPLAY "Photofit bank 4: ", /D, pf4.End - #C000, " bytes (free ", /D, #10000 - pf4.End, ")"
-    MMU 6 7, 3 * 2
-    INCLUDE "photofit3.asm"
-    DISPLAY "Photofit bank 3: ", /D, pf3.End - #C000, " bytes (free ", /D, #10000 - pf3.End, ")"
     MMU 6 7, 7 * 2
     ORG #C000
     INCLUDE "dialogue_base.asm"
@@ -156,6 +141,13 @@ DialogueBankEnd:
     MMU 7 n, TT_PAGE
     ORG #E000
     INCBIN "title_tune.bin"
+    MMU 6 n, FACES_PAGE
+    ORG #C000
+    INCBIN "faces.bin"
+    MMU 6 n, PAL_PAGE
+    ORG #C000
+    INCBIN "face_pal.bin"
+    ASSERT PAL_PAGE * 8192 + #4000 + FACE_COUNT * 576 <= 48 * 16384, "Faces don't fit a 1MB Next"
     MMU 6 7, 0 * 2
 
 ; The NEX loader puts every bank in place, maps bank 0 at #C000 and starts
