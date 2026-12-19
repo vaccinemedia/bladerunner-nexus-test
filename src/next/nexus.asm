@@ -103,6 +103,7 @@ HomeDataEnd:
     MMU 2 3, 5 * 2               ; #4000-#7FFF = bank 5 (8K pages 10, 11)
     ORG #6000
     INCLUDE "strings5.asm"
+    INCLUDE "vhs.asm"
 str_vk_file: DB "VOIGHT-KAMPFF SUBJECT FILE",0
 title_l2_pal: INCBIN "title_l2.pal"
 

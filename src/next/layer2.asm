@@ -68,6 +68,7 @@ l2_row:
     ret
 
 layer2_off:
+    call vhs_stop
     xor a
 layer2_set:
     ld bc, PORT_LAYER2

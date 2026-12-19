@@ -11,6 +11,18 @@ NR_CLIP_L2      EQU #18             ; write x1, x2, y1, y2 in turn
 NR_CLIP_CTRL    EQU #1c
 CLIP_RESET_L2   EQU %00000001
 NR_MMU6         EQU #56
+NR_COPPER_DATA  EQU #60
+NR_COPPER_ADDR  EQU #61
+NR_COPPER_CTRL  EQU #62             ; bits 7-6: mode, bits 2-0: address high bits
+COPPER_STOP     EQU %00000000
+COPPER_VBLANK   EQU %11000000       ; run, restarting every frame
+COPPER_WAIT     EQU #80             ; first byte of WAIT for a line 0-255, left edge
+; The Next's tape-style glitch kinds (vhs.asm), after the 128K's ten
+GK_VHS_TRACK    EQU 10
+GK_VHS_TEAR     EQU 11
+GK_VHS_WOBBLE   EQU 12
+GK_VHS_JITTER   EQU 13
+GK_VHS_WASH     EQU 14
 NR_LAYERS       EQU #15             ; bits 4-2: layer order
 NR_PAL_INDEX    EQU #40
 NR_PAL_VALUE8   EQU #41

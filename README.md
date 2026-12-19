@@ -149,6 +149,8 @@ Each face is stored once at the dossier size, 96×144 with its own 224 colours. 
 
 On the Next, the level intro and interrogation screens sit on a full-colour console drawn on Layer 2 behind the ordinary screen: bevelled metal bars where the 128K has green divider bars, dark glass panels with scanlines behind the text, status lights, and a lit frame round the dossier photo. The ordinary screen's colours are softened to match, and its plain green paper (used only for the dividers) is see-through so the metal shows. The Deckard-fragment and BASIC-crash glitches switch back to the Spectrum's own colours, so the crash still looks like a real 128K.
 
+The Next also has tape-style glitches of its own ([`src/next/vhs.asm`](src/next/vhs.asm)): a tracking bar rolling down the picture, a head-switch tear across the foot of the face, a wobble as if the tape stretched, pause jitter and a colour wash. They only move or recolour Layer 2 (the Copper shifts it line by line), so the text stays readable, and they join the glitch mix in [`src/next/glitch_kinds.inc`](src/next/glitch_kinds.inc): tracking and tear with the gentle effects from level 5, the rest from level 10. The 128K's mix is in [`src/zx128/glitch_kinds.inc`](src/zx128/glitch_kinds.inc).
+
 The layout and colours are in [`tools/next_ui.py`](tools/next_ui.py) as short lists of rectangles and shaded bands, which the Next draws itself (`src/next/ui.asm`). The console has Layer 2 colours 0-31; the faces use the rest. After changing it, run **`make ui`**; with two captured screens it also renders previews: `python3 tools/next_ui.py intro.scr interrogation.scr` writes `out/ui_*.png`.
 
 ## Next title picture
