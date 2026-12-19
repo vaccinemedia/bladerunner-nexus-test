@@ -54,7 +54,10 @@ BASS = [0, 0, 12, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 12, 2, 3]
 PHRASES = [(72, 70, 68, 67), (70, 69, 67, 65), (68, 67, 65, 60)]
 RHYTHM = (8, 4, 4, 16)                   # quavers
 PUSH = 0                                 # quavers the lead comes in before the bar
-FADE = 16                                # quavers the last note fades out over
+# Then a C an octave lower, in the bass's register, struck with the next
+# bar's bass drum and fading out over FADE quavers
+FADE_NOTE = 48
+FADE = 16
 
 
 def period(midi, cents=0.0):
@@ -79,6 +82,7 @@ def lead_notes():
         for midi, q in zip(phrase, RHYTHM):
             notes.append([s, q * 2, midi])
             s += q * 2
+    notes.append([s + PUSH * 2, FADE * 2, FADE_NOTE])
     return notes
 
 
@@ -96,11 +100,11 @@ def arrange():
     notes = lead_notes()
     for i, (s, ln, midi) in enumerate(notes):
         f0, f1 = sf[s], sf[s + ln]
-        legato = i > 0 and notes[i - 1][0] + notes[i - 1][1] == s
+        fade = i + 1 == len(notes)
+        legato = not fade and i > 0 and notes[i - 1][0] + notes[i - 1][1] == s
         prev = notes[i - 1][2] if legato else midi
         last = i + 1 == len(notes) or notes[i + 1][0] != s + ln
-        fade = sf[s + ln + FADE * 2] - f1 if i + 1 == len(notes) else 0
-        for f in range(f0, f1 + (fade or (8 if last else 0))):
+        for f in range(f0, f1 + (0 if fade else 8 if last else 0)):
             if f >= n_frames:
                 break
             k = f - f0
@@ -111,8 +115,8 @@ def arrange():
             if k >= 16:
                 depth = min(1.0, (k - 16) / 20) * 12
                 cents += depth * math.sin(2 * math.pi * (k - 16) / 9)
-            if f >= f1 and fade:
-                v = round(12 * (1 - (f - f1 + 1) / fade))
+            if fade:
+                v = [8, 11, 13][k] if k < 3 else round(13 * (1 - (k + 1) / (f1 - f0)))
             elif f >= f1:
                 v = max(0, 12 - 2 * (f - f1 + 1))
             elif legato:
