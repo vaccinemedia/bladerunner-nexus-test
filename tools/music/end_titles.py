@@ -51,9 +51,10 @@ BASS = [0, 0, 12, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 12, 2, 3]
 
 # Lead: three phrases of four notes lasting 4, 2, 2 and 8 beats, starting
 # with the bass drum on theme bars 1, 5 and 9
-PHRASES = [(72, 70, 68, 67), (70, 69, 67, 65), (68, 67, 65, 72)]
+PHRASES = [(72, 70, 68, 67), (70, 69, 67, 65), (68, 67, 65, 60)]
 RHYTHM = (8, 4, 4, 16)                   # quavers
 PUSH = 0                                 # quavers the lead comes in before the bar
+FADE = 16                                # quavers the last note fades out over
 
 
 def period(midi, cents=0.0):
@@ -98,7 +99,8 @@ def arrange():
         legato = i > 0 and notes[i - 1][0] + notes[i - 1][1] == s
         prev = notes[i - 1][2] if legato else midi
         last = i + 1 == len(notes) or notes[i + 1][0] != s + ln
-        for f in range(f0, f1 + (8 if last else 0)):
+        fade = sf[s + ln + FADE * 2] - f1 if i + 1 == len(notes) else 0
+        for f in range(f0, f1 + (fade or (8 if last else 0))):
             if f >= n_frames:
                 break
             k = f - f0
@@ -109,7 +111,9 @@ def arrange():
             if k >= 16:
                 depth = min(1.0, (k - 16) / 20) * 12
                 cents += depth * math.sin(2 * math.pi * (k - 16) / 9)
-            if f >= f1:
+            if f >= f1 and fade:
+                v = round(12 * (1 - (f - f1 + 1) / fade))
+            elif f >= f1:
                 v = max(0, 12 - 2 * (f - f1 + 1))
             elif legato:
                 v = [11, 12, 13][k] if k < 3 else (13 if k < 14 else 12)
