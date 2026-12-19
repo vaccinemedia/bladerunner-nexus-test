@@ -49,11 +49,11 @@ THEME_CHORDS = ["Cm", "Ab", "Cm", "Cm", "Gm", "Gm", "Dm", "Dm",
 # Bass sequence: semitones above the root for each semiquaver of a bar
 BASS = [0, 0, 12, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 12, 2, 3]
 
-# Lead: three phrases of four notes lasting 4, 2, 2 and 8 beats, each
-# pushing in a beat and a half before its bar (theme bars 1, 5 and 9)
+# Lead: three phrases of four notes lasting 4, 2, 2 and 8 beats, starting
+# with the bass drum on theme bars 1, 5 and 9
 PHRASES = [(72, 70, 68, 67), (70, 69, 67, 65), (68, 67, 65, 72)]
 RHYTHM = (8, 4, 4, 16)                   # quavers
-PUSH = 3                                 # quavers before the bar
+PUSH = 0                                 # quavers the lead comes in before the bar
 
 
 def period(midi, cents=0.0):
