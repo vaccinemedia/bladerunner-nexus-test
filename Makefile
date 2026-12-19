@@ -19,7 +19,7 @@ OUT_next := $(OUTDIR)/nexus.nex
 
 AKM := src/core/akm_player.bin src/core/title_music_relocated.akm
 
-.PHONY: all v1 v2 next clean run run-v1 run-v2 check test music title-tune photofit photofit-preview faces
+.PHONY: all v1 v2 next clean run run-v1 run-v2 check test music title-tune photofit photofit-preview faces ui
 
 all: v1 v2 next
 v1: $(OUT_v1)
@@ -61,6 +61,10 @@ photofit:
 # faces.bin and face_pal.bin, which are checked in, and out/faces_preview.png.
 faces:
 	python3 tools/next_faces.py
+
+# The Next's console layout and colours: writes src/next/ui_data.inc.
+ui:
+	python3 tools/next_ui.py
 
 photofit-preview:
 	python3 tools/photofit/preview.py ../photofit-previews

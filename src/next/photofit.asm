@@ -1,25 +1,25 @@
 ; photofit.asm — the Next's painted faces (tools/next_faces.py). Each face is
-; stored once, 96x144 in 256 colours, and copied into the game's Layer 2
-; screen twice: full size for the dossier and, dropping every third row and
-; column, 64x96 for the interrogation portrait. Each screen shows its copy
-; through Layer 2 scroll and clip; ULA black in front is see-through.
+; stored once, 96x144 in 224 colours, and drawn into the game's Layer 2
+; screen with its console (ui.asm): full size on the level intro and,
+; dropping every third row and column, 64x96 in the interrogation. ULA
+; black in front is see-through.
 
 PF_DOSSIER_X    EQU PF_PANEL_COL * 8
 PF_DOSSIER_Y    EQU PF_PANEL_ROW * 8
-PF_SMALL_X      EQU 160                ; buffer column of the small face
+PF_SMALL_X      EQU PORTRAIT_COL * 8
 PF_SMALL_Y      EQU PORTRAIT_ROW * 8
+PF_ON_DOSSIER       EQU 1
+PF_ON_INTERROGATION EQU 2
 FACE_FLASH_OFS  EQU FACE_COUNT * 512   ; face_pal.bin: palettes, then eye flash colours
 
 ; A = subject name index (0..SUBJ_NAME_COUNT-1), or #FF for the mirror
-; level's fixed face. Loads its palette and draws both copies.
+; level's fixed face. Loads its colours; the screens draw it.
 pf_select:
     cp #FF
     jr nz, .face
     ld a, FACE_COUNT - 1
 .face:
     ld (pf_face), a
-    call pf_palette
-    ld a, (pf_face)
     ld l, a
     ld h, 0
     add hl, hl
@@ -28,96 +28,108 @@ pf_select:
     add hl, de
     ld a, (hl)
     add a, FACES_PAGE
-    ld (.src_page), a
-    nextreg NR_MMU6, a
+    ld (pf_src_page), a
     inc hl
     ld e, (hl)
     inc hl
     ld d, (hl)
     inc hl
     ld a, (hl)
-    ld (.src_row), a
+    ld (pf_src_row), a
     ld hl, #C000
-    add hl, de                         ; HL = first source row
+    add hl, de
+    ld (pf_src), hl
+    jp pf_palette
+
+; A = 0 for the dossier size, else the interrogation size: draws the face
+pf_draw:
+    ld (.small), a
+    or a
     ld a, PF_DOSSIER_Y
-    ld (.big_y), a
+    jr z, .top
     ld a, PF_SMALL_Y
-    ld (.small_y), a
+.top:
+    ld (.y), a
+    ld a, (pf_src_row)
+    ld (.row), a
+    ld a, (pf_src_page)
+    ld (.page), a
+    nextreg NR_MMU6, a
+    ld hl, (pf_src)
+    ld a, FACE_H
+    ld (.left), a
     xor a
     ld (.third), a
-.row:
+.line:
+    ld a, (.small)
+    or a
+    jr nz, .small_line
     push hl
-    ld a, (.big_y)
+    ld a, (.y)
     ld e, PF_DOSSIER_X
-    call .dest
+    call l2_row
     ld bc, FACE_W
     ldir
     pop hl
-    ld a, (.third)
+    jr .down
+.small_line:
+    ld a, (.third)                     ; every third row is dropped
     inc a
     cp 3
-    jr nz, .small
-    xor a                              ; every third row: big copy only
+    jr nz, .keep
+    xor a
     ld (.third), a
-    jr .next
-.small:
+    jr .next_src
+.keep:
     ld (.third), a
     push hl
-    ld a, (.small_y)
-    inc a
-    ld (.small_y), a
-    dec a
+    ld a, (.y)
     ld e, PF_SMALL_X
-    call .dest
-    ld b, FACE_W / 3
+    call l2_row
+    ; LDI counts BC down too: C starts high enough never to borrow from B
+    ld bc, (FACE_W / 3) << 8 | #FF
 .cols:
     ldi
     ldi
-    inc hl
+    inc hl                             ; and every third column
     djnz .cols
     pop hl
-.next:
+.down:
+    ld a, (.y)
+    inc a
+    ld (.y), a
+.next_src:
     ld de, FACE_W
     add hl, de
-    ld a, (.src_row)
+    ld a, (.row)
     inc a
     cp FACE_ROWS_PAGE
     jr nz, .same_page
-    ld a, (.src_page)
+    ld a, (.page)
     inc a
-    ld (.src_page), a
+    ld (.page), a
     nextreg NR_MMU6, a
     ld hl, #C000
     xor a
 .same_page:
-    ld (.src_row), a
-    ld a, (.big_y)
-    inc a
-    ld (.big_y), a
-    cp PF_DOSSIER_Y + FACE_H
-    jr nz, .row
+    ld (.row), a
+    ld a, (.left)
+    dec a
+    ld (.left), a
+    jr nz, .line
     jp page_home
 
-; A = Layer 2 row, E = column: maps its 8K page at #E000, DE = its address
-.dest:
-    ld d, a
-    rlca
-    rlca
-    rlca
-    and 7
-    add a, L2_GAME_BANK * 2
-    nextreg NR_MMU7, a
-    ld a, d
-    and 31
-    or #E0
-    ld d, a
-    ret
-
-.src_page:  DB 0
-.src_row:   DB 0
-.big_y:     DB 0
-.small_y:   DB 0
+.small:     DB 0
+.y:         DB 0
+.row:       DB 0
+.page:      DB 0
+.left:      DB 0
 .third:     DB 0
+
+pf_src:      DW 0                      ; the selected face's first row
+pf_src_page: DB 0
+pf_src_row:  DB 0                      ; its row within that 8K page
+pf_screen:   DB 0                      ; console on Layer 2: PF_ON_*
 
 ; Uploads the selected face's palette and keeps its eye colours for the flash
 pf_palette:
@@ -135,10 +147,10 @@ pf_palette:
     add a, a
     add a, #C0
     ld h, a
-    ld l, 0
+    ld l, UI_COLOURS * 2
     nextreg NR_PAL_CTRL, PAL_L2
-    nextreg NR_PAL_INDEX, 0
-    ld b, 0
+    nextreg NR_PAL_INDEX, UI_COLOURS
+    ld b, 256 - UI_COLOURS
 .pal:
     ld a, (hl)
     inc hl
@@ -169,13 +181,20 @@ pf_palette:
     ldir
     jp page_home
 
-; Shows the dossier face on the level intro screen, whose black paper lets
-; Layer 2 through
+; Draws the level intro's console and dossier face. Its black paper lets
+; Layer 2 through.
 pf_dossier:
-    ld hl, l2_dossier
+    ld a, PF_ON_DOSSIER
+    ld (pf_screen), a
+    call ui_colours
+    ld hl, ui_dossier
+    call ui_draw
+    xor a
+    call pf_draw
     jp layer2_game
 
-; Shows the interrogation portrait. Glitch effects call this to repair it:
+; Shows the interrogation portrait, drawing the console first if the level
+; intro's is still there. Glitch effects call this to repair the portrait:
 ; their pixels and colours in the portrait cells are cleared away.
 draw_portrait:
     ld hl, PF_PORTRAIT_SCR
@@ -214,14 +233,18 @@ draw_portrait:
     ld a, d
     cp PORTRAIT_ROW + PORTRAIT_H
     jr nz, .attrs
-    ld hl, l2_portrait
+    call ui_colours
+    ld a, (pf_screen)
+    cp PF_ON_INTERROGATION
+    jr z, .face
+    ld a, PF_ON_INTERROGATION
+    ld (pf_screen), a
+    ld hl, ui_interrogation
+    call ui_draw
+.face:
+    ld a, 1
+    call pf_draw
     jp layer2_game
-
-; Layer 2 scroll X and clip window (x1, x2, y1, y2) for each screen
-l2_dossier:
-    DB 0, PF_DOSSIER_X, PF_DOSSIER_X + FACE_W - 1, PF_DOSSIER_Y, PF_DOSSIER_Y + FACE_H - 1
-l2_portrait:
-    DB PF_SMALL_X, PORTRAIT_COL * 8, PORTRAIT_COL * 8 + 63, PF_SMALL_Y, PF_SMALL_Y + 95
 
 eye_norm:   DS (256 - FACE_EYE_BASE) * 2
 eye_flash:  DS (256 - FACE_EYE_BASE) * 2

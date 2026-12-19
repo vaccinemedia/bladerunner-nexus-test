@@ -8,7 +8,7 @@ One source tree, three games:
 |---|---|---|---|
 | **v1** | `out/nexus-v1.tap` | ZX Spectrum 128K / +2 / +2A / +3 | Block portraits |
 | **v2** | `out/nexus-v2.tap` | ZX Spectrum 128K / +2 / +2A / +3 | Line-drawn photofits |
-| **next** | `out/nexus.nex` | ZX Spectrum Next | Painted full-colour portraits |
+| **next** | `out/nexus.nex` | ZX Spectrum Next | Painted full-colour portraits in a full-colour console |
 
 The game itself (rules, questions, subjects, scoring, glitches, music) is written once and shared by all three, so a bug fix there reaches every version. Anything that is specific to one version lives in that version's own folder (see [Where code goes](#where-code-goes)).
 
@@ -76,7 +76,7 @@ All three builds use the same 16K banks, paged at `#C000` through `#7FFD` (the N
 | 7 | `#C000` | Base reply pool |
 | 8, 9, 10 | Layer 2 | Full-colour title picture (Next only; its palette is in bank 5) |
 | 11, 12 | `#E000` | Title tune (Next only) |
-| 13, 14, 15 | Layer 2 | The game's Layer 2 screen, holding the current subject's face at both sizes (Next only) |
+| 13, 14, 15 | Layer 2 | The game's Layer 2 screen: console and the current subject's face (Next only) |
 | 16-44 | `#C000` | Painted faces and their palettes (Next only) |
 
 Each `nexus.asm` asserts the limits: code must end below `#BE00`, the low-RAM variables must stay in the printer buffer, and each bank's data must fit in 16K.
@@ -141,7 +141,13 @@ The art is drawn in code in [`tools/photofit/features.py`](tools/photofit/featur
 
 On the Next, every subject has a painted portrait in full colour instead of a photofit: [`assets/next/faces/`](assets/next/faces/) holds one per name in `subj_names` (named after the first name, in lower case) plus `mirror.jpg` for the mirror level. **`make faces`** (needs Pillow) converts them for the Next and writes a preview sheet to `out/faces_preview.png`.
 
-Each face is stored once at the dossier size, 96×144 with its own 256 colours. When a subject is picked, both copies are drawn into the game's Layer 2 screen: full size for the level intro and, dropping every third row and column, 64×96 for the interrogation. Each screen shows its copy through Layer 2 scroll and clip, behind the ordinary screen's see-through black. The pixels across the eyes have palette entries 224-255 to themselves, so the red eye flash just swaps those 32 colours: the darkest of them (pupils, irises, lashes) glow red. Glitches still draw over the portrait, and the portrait repair clears them away.
+Each face is stored once at the dossier size, 96×144 with its own 224 colours. Each screen draws it into the game's Layer 2 screen with the console: full size on the level intro and, dropping every third row and column, 64×96 in the interrogation, behind the ordinary screen's see-through black. The pixels across the eyes have palette entries 224-255 to themselves, so the red eye flash just swaps those 32 colours: the darkest of them (pupils, irises, lashes) glow red. Glitches still draw over the portrait, and the portrait repair clears them away.
+
+## Next console
+
+On the Next, the level intro and interrogation screens sit on a full-colour console drawn on Layer 2 behind the ordinary screen: bevelled metal bars where the 128K has green divider bars, dark glass panels with scanlines behind the text, status lights, and a lit frame round the dossier photo. The ordinary screen's colours are softened to match, and its plain green paper (used only for the dividers) is see-through so the metal shows. The Deckard-fragment and BASIC-crash glitches switch back to the Spectrum's own colours, so the crash still looks like a real 128K.
+
+The layout and colours are in [`tools/next_ui.py`](tools/next_ui.py) as short lists of rectangles and shaded bands, which the Next draws itself (`src/next/ui.asm`). The console has Layer 2 colours 0-31; the faces use the rest. After changing it, run **`make ui`**; with two captured screens it also renders previews: `python3 tools/next_ui.py intro.scr interrogation.scr` writes `out/ui_*.png`.
 
 ## Next title picture
 

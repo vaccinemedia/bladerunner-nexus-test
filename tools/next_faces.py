@@ -16,8 +16,9 @@ column. Writes:
   src/next/faces.inc     where each face starts
   out/faces_preview.png  every face at both sizes, and flashing
 
-Pixels in a band across the eyes get palette entries 224-255 of their own,
-so the eye flash only has to rewrite those 32 colours.
+Colours 0-31 are left to the console drawn round the face; the face uses
+32-223, and pixels in a band across the eyes get palette entries 224-255 of
+their own, so the eye flash only has to rewrite those 32 colours.
 """
 import os
 import re
@@ -29,6 +30,7 @@ W, H = 96, 144
 ROWS_PER_PAGE = 8192 // W                # 85
 EYE_ROWS = (int(0.32 * H), int(0.375 * H))
 EYE_COLS = (int(0.33 * W), int(0.69 * W))
+UI_COLOURS = 32                          # Layer 2 colours 0-31 are the console's (tools/next_ui.py)
 EYE_BASE = 224
 SEE_THROUGH = 0xE3                       # the Next's transparent colour
 
@@ -57,7 +59,8 @@ def convert(path):
     w, h = im.size
     cw = h * 2 // 3
     im = im.crop(((w - cw) // 2, 0, (w + cw) // 2, h)).resize((W, H), Image.LANCZOS)
-    body, body_pal = quantize(im, EYE_BASE)
+    body, body_pal = quantize(im, EYE_BASE - UI_COLOURS)
+    body = [UI_COLOURS + i for i in body]
     box = (EYE_COLS[0], EYE_ROWS[0], EYE_COLS[1], EYE_ROWS[1])
     eyes, eye_pal = quantize(im.crop(box), 256 - EYE_BASE)
     bw = box[2] - box[0]
@@ -69,7 +72,7 @@ def convert(path):
     lums = sorted(lum(eye_pal[i]) for i in eyes)
     dark = lums[len(lums) * 3 // 20]
     flash = [glow(c) if lum(c) <= dark else c for c in eye_pal]
-    return pix, body_pal + eye_pal, flash
+    return pix, [(0, 0, 0)] * UI_COLOURS + body_pal + eye_pal, flash
 
 
 def lum(c):

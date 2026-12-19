@@ -18,10 +18,20 @@ page_in:
     out (c), a
     ret
 
-; A = attribute byte — fill 32x24, clear bitmap, hide Layer 2
+; A = attribute byte — fill 32x24, clear bitmap, hide Layer 2. The glitch
+; screens get the Spectrum's own colours, everything else the console's.
 clear_screen_attrs:
     push af
     call layer2_off
+    ld a, (game_state)
+    ld hl, ui_ula_pal
+    cp ST_GLITCH_MED
+    jr c, .colours
+    cp ST_GLITCH_CRASH + 1
+    jr nc, .colours
+    ld hl, ula_classic
+.colours:
+    call ula_colours
     pop af
     ld hl, ATTR_BASE
     ld (hl), a

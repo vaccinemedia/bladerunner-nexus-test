@@ -58,6 +58,7 @@ Entry:
     INCLUDE "ay_outro.asm"
     INCLUDE "photofit.asm"
     INCLUDE "layer2.asm"
+    INCLUDE "ui.asm"
     INCLUDE "question.asm"
     INCLUDE "subjects.asm"
     INCLUDE "title.asm"
