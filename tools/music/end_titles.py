@@ -28,7 +28,9 @@ import numpy as np
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 CLOCK = 1750000                          # Next AY clock
 FRAME_HZ = 50
-TICKS = (7, 7, 6)                        # frames per semiquaver: 112.5 bpm
+# Frames per semiquaver: 107 bpm against the original's 112. 50 Hz has no
+# even split nearer; mixing 7s and 6s puts a lilt in threes on the bass.
+TICKS = (7,)
 INTRO_BARS = 4
 THEME_BARS = 16
 
@@ -74,7 +76,7 @@ def semi_frames(n_semis):
     out, f = [], 0
     for s in range(n_semis + 1):
         out.append(f)
-        f += TICKS[s % 3]
+        f += TICKS[s % len(TICKS)]
     return out
 
 
