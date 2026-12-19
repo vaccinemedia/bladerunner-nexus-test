@@ -6,13 +6,29 @@
 
 ; -----------------------------------------------------------------
 ; pick_random_glitch_kind — returns a random subtle kind in A.
-; Uses a weighted lookup table so the crowd-pleasers (ghost text,
-; border ripple) come up more often, and the noisy full-screen
-; effects (BRIGHT/FLASH/invert) stay rare enough to feel special.
+; Uses a weighted lookup table, gentlest effects first: before
+; GLITCH_LOUD_LEVEL only the first 16 entries can come up, before
+; GLITCH_MID_LEVEL the first 24, and only then the full-screen strobe,
+; inversion and tape stripes, so the glitches grow with the game.
 ; -----------------------------------------------------------------
 pick_random_glitch_kind:
+    ld a, (level_num)
+    ld c, 15
+    cp GLITCH_LOUD_LEVEL
+    jr c, .pick
+    ld c, 31
+    cp GLITCH_MID_LEVEL
+    jr nc, .pick
+.loud:
     call rng_tick
     and 31
+    cp 24
+    jr nc, .loud
+    jr .picked
+.pick:
+    call rng_tick
+    and c
+.picked:
     ld e, a
     ld d, 0
     ld hl, glitch_kind_weights
@@ -44,31 +60,25 @@ subtle_dispatch:
     DW subtle_font_swap               ; 8  (new)
     DW subtle_tape_load               ; 9  (new)
 
-; 32-entry weighted kind selector. Distribution (keeps ghost + border
-; dominant, adds moderate weight for font swap and tape stripes since
-; both are dramatic new flavours worth surfacing).
-;   Ghost text:      7/32  (22%)
-;   Border ripple:   5/32  (16%)
-;   Attr corrupt:    4/32  (12%)
-;   Font swap:       3/32  (9%)   <- new, striking effect
-;   Tape stripes:    3/32  (9%)   <- new, Speccy-authentic
-;   Bright flash:    2/32  (6%)
-;   Flash toggle:    2/32  (6%)
-;   Pixel static:    2/32  (6%)
-;   Ink/paper swap:  2/32  (6%)
-;   Gauge spike:     2/32  (6%)
+; 32-entry weighted kind selector, in three blocks by how much of the
+; screen the effect takes over.
+;   0-15  gentle: ghost text 6, border ripple 4, portrait colours 3,
+;         gauge spike 2, portrait static 1
+;   16-23 louder: whole-screen dimming 3, font swap 3, portrait static 2
+;   24-31 full-screen: FLASH strobe 3, ink/paper swap 3, tape stripes 2
 glitch_kind_weights:
-    DB GK_GHOST, GK_GHOST, GK_GHOST, GK_GHOST
-    DB GK_GHOST, GK_GHOST, GK_GHOST
-    DB GK_BORDER, GK_BORDER, GK_BORDER, GK_BORDER, GK_BORDER
-    DB GK_ATTR, GK_ATTR, GK_ATTR, GK_ATTR
-    DB GK_FONT, GK_FONT, GK_FONT
-    DB GK_TAPE, GK_TAPE, GK_TAPE
-    DB GK_BRIGHT, GK_BRIGHT
-    DB GK_FLASH, GK_FLASH
-    DB GK_STATIC, GK_STATIC
-    DB GK_INVERT, GK_INVERT
+    DB GK_GHOST, GK_GHOST, GK_GHOST, GK_GHOST, GK_GHOST, GK_GHOST
+    DB GK_BORDER, GK_BORDER, GK_BORDER, GK_BORDER
+    DB GK_ATTR, GK_ATTR, GK_ATTR
     DB GK_GAUGE, GK_GAUGE
+    DB GK_STATIC
+    DB GK_BRIGHT, GK_BRIGHT, GK_BRIGHT
+    DB GK_FONT, GK_FONT, GK_FONT
+    DB GK_STATIC, GK_STATIC
+    DB GK_FLASH, GK_FLASH, GK_FLASH
+    DB GK_INVERT, GK_INVERT, GK_INVERT
+    DB GK_TAPE, GK_TAPE
+    ASSERT $ - glitch_kind_weights == 32
 
 ; ----- Effect 4: whole-screen BRIGHT bit toggle -----
 ; Two-phase XOR: first hit flips BRIGHT on every attribute (bright

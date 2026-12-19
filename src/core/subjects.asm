@@ -119,23 +119,14 @@ subj_names:
 ; randomly selects human or android archetype, copying it into
 ; current_subject. Randomises portrait seed.
 prepare_current_subject:
-    ; Compute tier = min(4, (level_num - 1) / 5)
-    ; 25-level layout: L1-5=T0, L6-10=T1, L11-15=T2, L16-20=T3, L21-25=T4
     ld a, (level_num)
     dec a                ; 0-24
-    ld b, 0
-.pcs_div5:
-    cp 5
-    jr c, .pcs_div_done
-    sub 5
-    inc b
-    jr .pcs_div5
-.pcs_div_done:
-    ld a, b              ; A = tier 0-4
-    cp 5
-    jr c, .pcs_tier_ok
-    ld a, 4              ; clamp to 4
-.pcs_tier_ok:
+    and 31               ; guard
+    ld e, a
+    ld d, 0
+    ld hl, level_tier
+    add hl, de
+    ld a, (hl)           ; A = tier 0-4
     ld (pcs_tier), a
 
     ; RNG to decide human or android
@@ -212,6 +203,17 @@ prepare_current_subject:
     ret
 
 pcs_tier: DB 0
+
+; Difficulty tier of each level. A long easy start to learn the gauges,
+; then the steps come closer together: levels 1-7, 8-12, 13-17, 18-21,
+; 22-25.
+level_tier:
+    DB 0, 0, 0, 0, 0, 0, 0
+    DB 1, 1, 1, 1, 1
+    DB 2, 2, 2, 2, 2
+    DB 3, 3, 3, 3
+    DB 4, 4, 4, 4
+    ASSERT $ - level_tier == 25
 
 ; =============================================================
 ; shuffle_subject_names — called once from start_new_game.

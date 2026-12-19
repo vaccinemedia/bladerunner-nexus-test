@@ -580,11 +580,12 @@ pick_and_expand_scenario:
 ; (guarded humans / androids faking feeling, see dialogue_base.asm)
 ; so the text gets harder to read as the game ramps.
 ;
-;   Tier 0 (D1, levels 1-5):   0% hard pool
-;   Tier 1 (D2, levels 6-10):  25% hard pool
-;   Tier 2 (D3, levels 11-15): 50% hard pool
-;   Tier 3 (D4, levels 16-20): 75% hard pool
-;   Tier 4 (D5, levels 21-25): 100% hard pool
+;   Tier 0 (D1, levels 1-7):   0% hard pool
+;   Tier 1 (D2, levels 8-12):  25% hard pool
+;   Tier 2 (D3, levels 13-17): 50% hard pool
+;   Tier 3 (D4, levels 18-21): 75% hard pool
+;   Tier 4 (D5, levels 22-25): 100% hard pool
+; (level_tier in subjects.asm)
 ;
 ; Returns HL = response_buffer (expanded string).
 ; ================================================================
@@ -737,9 +738,10 @@ tmpl_buf:      DS TMPL_MAX
 
 ; ================================================================
 ; Pick the topics this subject will not talk about (guard_mask bit n =
-; icon n). From level 6, MEMORY is guarded by three androids in four
-; (implanted memories hold up) and one human in two; levels 11-20 add
-; one more of the first 12 topics, levels 21-25 two. A deflection says
+; icon n). From level 8, MEMORY is guarded by one android in two and
+; one human in four; from level 13 by three androids in four (implanted
+; memories hold up) and one human in two. Levels 13-21 add one more of
+; the first 12 topics, levels 22-25 two. A deflection says
 ; nothing about the subject, so the player has to try another topic;
 ; the gauges still react as usual. Never on the mirror level.
 ; ================================================================
@@ -757,14 +759,27 @@ roll_guarded_topics:
     ld b, a
     ld a, (current_subject + SUBJ_TYPE)
     or a
-    ld a, b
     jr z, .rg_human
-    and 3                              ; android: guarded unless 0
+    ld a, c
+    cp 3
+    ld a, b
+    jr c, .rg_half                     ; android, difficulty 2: one in two
+    and 3                              ; then guarded unless 0
     jr .rg_mem
 .rg_human:
-    and 1                              ; human: guarded if 1
+    ld a, c
+    cp 3
+    ld a, b
+    jr nc, .rg_half                    ; human: one in two
+    and 3                              ; difficulty 2: one in four
+    cp 3
+    jr nz, .rg_extra
+    jr .rg_guard
+.rg_half:
+    and 1
 .rg_mem:
     jr z, .rg_extra
+.rg_guard:
     ld hl, 1
     ld (guard_mask), hl
 .rg_extra:

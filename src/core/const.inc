@@ -28,18 +28,22 @@ ST_INTRO        EQU 10                             ; Blade-Runner-style opening 
 ; Subtle glitches use a continuous scheduler that ramps with level so
 ; there's no per-kind window. Only the med (Deckard fragment) and
 ; crash (fake BASIC boot) tiers still roll a specific level.
-GLITCH2_LO      EQU 10
-GLITCH2_HI      EQU 14
-GLITCH3_LO      EQU 17
-GLITCH3_HI      EQU 20
+GLITCH2_LO      EQU 12
+GLITCH2_HI      EQU 16
+GLITCH3_LO      EQU 19
+GLITCH3_HI      EQU 22
 ; Threshold levels for the subtle-glitch cadence ramp. Levels below
 ; GLITCH_FIRST_LEVEL see NO subtle glitches at all — this deliberate
 ; silence builds a false sense of security before the fourth wall
 ; starts breaking down. Wait times between fires get shorter as
 ; level_num crosses each threshold.
+; The effects themselves grow too: only the portrait, gauge, border and
+; ghost words at first, then whole-screen dimming and the font swap, and
+; only from GLITCH_MID_LEVEL the strobe, inversion and tape stripes.
 GLITCH_FIRST_LEVEL EQU 5                          ; first level any subtle glitch can fire
-GLITCH_MID_LEVEL   EQU 13                         ; level >= 13 uses "mid" cadence
-GLITCH_LATE_LEVEL  EQU 20                         ; level >= 20 uses "late" cadence
+GLITCH_LOUD_LEVEL  EQU 10                         ; level >= 10 adds the whole-screen dimming and font swap
+GLITCH_MID_LEVEL   EQU 17                         ; level >= 17: "mid" cadence and every effect
+GLITCH_LATE_LEVEL  EQU 22                         ; level >= 22 uses "late" cadence
 ; Level at which the guaranteed WAKE UP ghost text fires (the moment
 ; the game breaks its silence — right at GLITCH_FIRST_LEVEL so the
 ; player's first glitch experience is the payoff word).
