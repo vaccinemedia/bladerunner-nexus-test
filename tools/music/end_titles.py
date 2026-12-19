@@ -33,6 +33,7 @@ FRAME_HZ = 50
 TICKS = (7,)
 INTRO_BARS = 4
 THEME_BARS = 16
+THEME_BARS_PLUS = 1                      # room for the push into the next theme
 
 # Chords, one per bar of the theme, as (bass root, left pad, right pad)
 CHORDS = {
@@ -48,22 +49,11 @@ THEME_CHORDS = ["Cm", "Ab", "Cm", "Cm", "Gm", "Gm", "Dm", "Dm",
 # Bass sequence: semitones above the root for each semiquaver of a bar
 BASS = [0, 0, 12, 0, 0, 0, 3, 0, 0, 0, 3, 0, 0, 12, 2, 3]
 
-# Lead, bar by bar, in quavers: (MIDI note or None for a rest, quavers)
-MELODY = [
-    [(72, 5), (70, 3)],
-    [(70, 1), (68, 4), (67, 3)],
-    [(67, 6), (70, 2)],
-    [(65, 1), (63, 1), (60, 1), (58, 3), (55, 1), (58, 1)],
-    [(70, 5), (69, 3)],
-    [(69, 1), (67, 4), (65, 3)],
-    [(65, 2), (None, 3), (69, 3)],
-    [(69, 1), (62, 4), (68, 3)],
-    [(None, 2), (68, 3), (67, 3)],
-    [(67, 1), (65, 2), (None, 4), (60, 1)],
-    [(60, 1), (56, 4), (58, 3)],
-    [(60, 1), (63, 1), (60, 6)],
-    [(None, 8)], [(None, 8)], [(None, 8)], [(None, 8)],
-]
+# Lead: three phrases of four notes lasting 4, 2, 2 and 8 beats, each
+# pushing in a beat and a half before its bar (theme bars 1, 5 and 9)
+PHRASES = [(72, 70, 68, 67), (70, 69, 67, 65), (68, 67, 65, 72)]
+RHYTHM = (8, 4, 4, 16)                   # quavers
+PUSH = 3                                 # quavers before the bar
 
 
 def period(midi, cents=0.0):
@@ -81,25 +71,23 @@ def semi_frames(n_semis):
 
 
 def lead_notes():
-    """Merge tied notes: list of (start semi, length semis, midi)."""
-    notes, s = [], INTRO_BARS * 16
-    for bar in MELODY:
-        for midi, q in bar:
-            if notes and midi is not None and notes[-1][2] == midi and notes[-1][0] + notes[-1][1] == s:
-                notes[-1][1] += q * 2
-            elif midi is not None:
-                notes.append([s, q * 2, midi])
+    """List of (start semi, length semis, midi)."""
+    notes = []
+    for n, phrase in enumerate(PHRASES):
+        s = (INTRO_BARS + n * 4) * 16 - PUSH * 2
+        for midi, q in zip(phrase, RHYTHM):
+            notes.append([s, q * 2, midi])
             s += q * 2
     return notes
 
 
 def arrange():
-    bars = INTRO_BARS + THEME_BARS
+    bars = INTRO_BARS + THEME_BARS + THEME_BARS_PLUS
     n_semis = bars * 16
     sf = semi_frames(n_semis)
     n_frames = sf[-1]
     regs = np.zeros((n_frames, 3, 11), dtype=int)
-    chord_of_bar = ["Cm"] * INTRO_BARS + THEME_CHORDS
+    chord_of_bar = ["Cm"] * INTRO_BARS + THEME_CHORDS + THEME_CHORDS[:THEME_BARS_PLUS]
 
     # Lead, chip 1 channel A
     lead_p = np.zeros(n_frames, dtype=int)
@@ -155,7 +143,7 @@ def arrange():
             regs[f, 0, 3] = p >> 8
             regs[f, 0, 9] = min(15, bass_env[min(k, 6)] + accent)
         drums = bar >= 2
-        hats = bar >= INTRO_BARS
+        hats = bar >= INTRO_BARS - 1
         if drums and step in (0, 8):
             for k, (hz, v) in enumerate(kick):
                 f = sf[s] + k
@@ -200,7 +188,10 @@ def arrange():
                     regs[f, chip, 8 + ch] = vol
         regs[:, chip, 7] = 0b00111000
 
-    return regs, sf[INTRO_BARS * 16]
+    # The loop starts on the first phrase's push into the theme, and the song
+    # ends at the same point a theme later
+    loop, end = sf[INTRO_BARS * 16 - PUSH * 2], sf[(INTRO_BARS + THEME_BARS) * 16 - PUSH * 2]
+    return regs[:end], loop
 
 
 def encode(regs, loop_frame):
