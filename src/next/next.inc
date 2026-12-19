@@ -28,3 +28,12 @@ AY_RIGHT        EQU %00100000
 ; Title text rows under the picture, which ends at pixel row 166
 TITLE_SUB_ROW   EQU 21
 TITLE_KEY_ROW   EQU 23
+
+; Title tune (tools/music/end_titles.py): a register stream in 8K pages
+; from bank 11, read through #E000 by the music interrupt
+NR_PERIPH4      EQU #09
+NR_MMU7         EQU #57
+AY_MONO_ALL     EQU %11100000           ; NR #09: each AY's channels mixed to mono
+TT_PAGE         EQU 11 * 2
+TT_LOOP_PAGE    EQU TT_PAGE + (TT_LOOP_OFFSET >> 13)
+TT_LOOP_ADDR    EQU #E000 + (TT_LOOP_OFFSET & #1FFF)

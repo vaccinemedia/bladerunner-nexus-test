@@ -2,13 +2,15 @@
 ; Memory map (16K banks, paged at #C000 through #7FFD as on the 128K): bank 5
 ; #4000 screen, low vars, strings, stack; bank 2 #8000 all code; bank 0 #C000
 ; text and samples; bank 1 hard replies; banks 6, 4, 3 photofit faces; bank 7
-; base replies; banks 8-10 the Layer 2 title picture.
+; base replies; banks 8-10 the Layer 2 title picture; banks 11-12 the
+; title tune.
     OPT --zxnext
     DEVICE ZXSPECTRUMNEXT
     ORG #7fff
     DB 1
     ORG #8000
     INCLUDE "const.inc"
+    INCLUDE "title_tune.inc"
     INCLUDE "next.inc"
     INCLUDE "photofit.inc"
 
@@ -151,6 +153,9 @@ DialogueBankEnd:
     MMU 6 7, (L2_BANK + 2) * 2
     ORG #C000
     INCBIN "title_l2.bin", #8000, #4000
+    MMU 7 n, TT_PAGE
+    ORG #E000
+    INCBIN "title_tune.bin"
     MMU 6 7, 0 * 2
 
 ; The NEX loader puts every bank in place, maps bank 0 at #C000 and starts

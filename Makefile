@@ -19,7 +19,7 @@ OUT_next := $(OUTDIR)/nexus.nex
 
 AKM := src/core/akm_player.bin src/core/title_music_relocated.akm
 
-.PHONY: all v1 v2 next clean run run-v1 run-v2 check test music photofit photofit-preview
+.PHONY: all v1 v2 next clean run run-v1 run-v2 check test music title-tune photofit photofit-preview
 
 all: v1 v2 next
 v1: $(OUT_v1)
@@ -42,6 +42,11 @@ music:
 	cd src/core && $(RASM) akm_build.asm -ob akm_player.bin -DAKM_ORG=0x93F8
 	python3 tools/relocate_akm.py src/core/title_music.akm src/core/title_music_relocated.akm \
 		$$(python3 -c "import os; print(format(0x93F8 + os.path.getsize('src/core/akm_player.bin'), 'X'))")
+
+# The Next's title tune (needs numpy): writes src/next/title_tune.bin and
+# .inc, which are checked in, and a preview to out/title_preview.wav.
+title-tune:
+	python3 tools/music/end_titles.py
 
 # Photofit face art (needs Pillow). The generated src/photofit/photofit_*.inc
 # files are checked in, so the game builds without running these.
