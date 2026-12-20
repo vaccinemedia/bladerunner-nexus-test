@@ -424,7 +424,7 @@ str_pupil:      DB "PUPIL",0
 str_flush:      DB "FLUSH",0
 str_pattern:    DB "PATTERN:",0
 str_qweight:    DB "Q-WEIGHT:",0
-str_stable:     DB "STABLE ",0
+str_stable:     DB "STABLE  ",0
 str_shifting:   DB "SHIFTING",0
 str_erratic:    DB "ERRATIC ",0
 str_qw_low:     DB "LOW ",0
