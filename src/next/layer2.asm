@@ -70,6 +70,7 @@ l2_row:
 layer2_off:
     call vhs_stop
     xor a
+    ld (gauge_live), a
 layer2_set:
     ld bc, PORT_LAYER2
     out (c), a

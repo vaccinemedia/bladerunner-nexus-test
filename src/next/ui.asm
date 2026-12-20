@@ -67,6 +67,8 @@ ui_draw:
 
 ; Loads the console's Layer 2 colours
 ui_colours:
+    ld a, UI_RED_HI
+    ld (gauge_red), a
     nextreg NR_PAL_CTRL, PAL_L2
     nextreg NR_PAL_INDEX, 0
     ld hl, ui_l2_pal

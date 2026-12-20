@@ -1,0 +1,5 @@
+; next_frame.asm — the Next's animations, run at the top of every frame
+; (frame_hook.inc) before the game state's own work.
+
+next_frame:
+    jp gauge_tick

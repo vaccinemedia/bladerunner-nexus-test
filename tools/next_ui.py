@@ -11,7 +11,7 @@ is a short list of shapes, drawn by the Next itself:
         colour goes up one shade every "rows per step" rows; with scanlines,
         each shade is a pair of colours and odd rows take the darker one
 
-Writes src/next/ui_data.inc. With captured screens (6912-byte .scr files of
+Writes src/next/ui_data.inc, and src/next/ui_gauge.inc for the gauges. With captured screens (6912-byte .scr files of
 the ordinary screen, e.g. from tools/emu), also renders previews:
 
   python3 tools/next_ui.py [intro.scr interrogation.scr]
@@ -40,6 +40,16 @@ PAL[AMBER], PAL[RED_LED], PAL[GREEN_LED], PAL[LED_OFF] = (7, 4, 0), (6, 0, 0), (
 BG = 25                                  # 4 shades of near-black
 for i, c in enumerate([(0, 0, 0), (0, 0, 1), (0, 0, 1), (0, 1, 1)]):
     PAL[BG + i] = c
+LIME, YELLOW, GAUGE_RED = 29, 30, 31      # the gauges; GAUGE_RED flickers
+PAL[LIME], PAL[YELLOW], PAL[GAUGE_RED] = (4, 6, 0), (7, 6, 0), (7, 1, 0)
+GAUGE_RED_DIM = (4, 0, 0)
+
+# ---- Gauges: one colour per pixel along the bar, green to red. The 128K
+# turns a bar yellow at 6 cells and red at 12; these bands keep those points.
+GAUGE_PX = 17 * 8
+GAUGE_ROW = [GREEN_LED] * 32 + [LIME] * 16 + [YELLOW] * 24 + [AMBER] * 24 + [GAUGE_RED] * 40
+assert len(GAUGE_ROW) == GAUGE_PX
+GAUGE_TRACK, GAUGE_NEEDLE = METAL, GLOW
 
 
 def rect(x, y, w, h, c):
@@ -182,6 +192,15 @@ def main():
     lines += asm_list("ui_interrogation", INTERROGATION)
     lines += asm_list("ui_dossier", DOSSIER)
     with open(os.path.join(ROOT, "src", "next", "ui_data.inc"), "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+    lines = ["; Written by tools/next_ui.py", f"UI_TRACK EQU {GAUGE_TRACK}", f"UI_NEEDLE EQU {GAUGE_NEEDLE}",
+             f"UI_GAUGE_RED EQU {GAUGE_RED}", f"UI_RED_HI EQU {byte333(PAL[GAUGE_RED])}",
+             f"UI_RED_LO EQU {byte333(GAUGE_RED_DIM)}", "; Gauge colours along the bar, one per pixel",
+             "ui_gauge_row:"]
+    for i in range(0, GAUGE_PX, 17):
+        lines.append("    DB " + ", ".join(str(c) for c in GAUGE_ROW[i:i + 17]))
+    with open(os.path.join(ROOT, "src", "next", "ui_gauge.inc"), "w") as fh:
         fh.write("\n".join(lines) + "\n")
 
     if len(sys.argv) == 3:

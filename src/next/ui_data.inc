@@ -34,9 +34,9 @@ ui_l2_pal:
     DB 0, 1
     DB 0, 1
     DB 4, 1
-    DB 0, 0
-    DB 0, 0
-    DB 0, 0
+    DB 152, 0
+    DB 248, 0
+    DB 228, 0
 ; Ordinary screen colours over the console (see-through where 227)
 ui_ula_pal:
     DB 227, 6, 164, 166, 53, 55, 212, 183, 227, 79, 233, 239, 126, 127, 249, 255, 227, 2, 128, 130, 227, 18, 176, 182, 227, 43, 228, 199, 57, 59, 244, 219

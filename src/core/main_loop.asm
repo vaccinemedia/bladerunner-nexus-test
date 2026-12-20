@@ -3,6 +3,7 @@
 
 MainLoop:
     call wait_frame
+    INCLUDE "frame_hook.inc"
     ; Jump-table dispatch on game_state (0..9). Saves ~34 bytes vs
     ; the CP/JP chain and keeps the pre-AKM code below #93F8.
     ld a, (game_state)
