@@ -124,21 +124,7 @@ vhs_grey:
     ld hl, ui_l2_pal
     ld b, UI_COLOURS
     call .run
-    ld a, (pf_face)
-    ld c, a
-    rrca
-    rrca
-    rrca
-    rrca
-    and 15
-    add a, PAL_PAGE
-    nextreg NR_MMU6, a
-    ld a, c
-    and 15
-    add a, a
-    add a, #C0
-    ld h, a
-    ld l, UI_COLOURS * 2
+    call face_pal_map
     ld b, 256 - UI_COLOURS
     call .run
     jp page_home

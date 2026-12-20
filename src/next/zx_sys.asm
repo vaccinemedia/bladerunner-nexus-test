@@ -19,7 +19,8 @@ page_in:
     ret
 
 ; A = attribute byte — fill 32x24, clear bitmap, hide Layer 2. The glitch
-; screens get the Spectrum's own colours, everything else the console's.
+; screens get the Spectrum's own colours, everything else the console's;
+; the closing screens get theirs drawn behind (closing.asm).
 clear_screen_attrs:
     push af
     call layer2_off
@@ -33,6 +34,7 @@ clear_screen_attrs:
 .colours:
     call ula_colours
     pop af
+    call closing_paper
     ld hl, ATTR_BASE
     ld (hl), a
     ld d, h
@@ -45,7 +47,7 @@ clear_screen_attrs:
     ld bc, 6143
     ld (hl), 0
     ldir
-    ret
+    jp closing_console
 
 ; ~69888 T @ 3.5MHz (~50 Hz) — inner loop ~16T per dec
 wait_frame:

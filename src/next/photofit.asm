@@ -10,6 +10,7 @@ PF_SMALL_X      EQU PORTRAIT_COL * 8
 PF_SMALL_Y      EQU PORTRAIT_ROW * 8
 PF_ON_DOSSIER       EQU 1
 PF_ON_INTERROGATION EQU 2
+PF_ON_CLOSING       EQU 3              ; a closing screen's console (closing.asm)
 FACE_FLASH_OFS  EQU FACE_COUNT * 512   ; face_pal.bin: palettes, then eye flash colours
 
 ; A = subject name index (0..SUBJ_NAME_COUNT-1), or #FF for the mirror
@@ -43,11 +44,17 @@ pf_select:
 
 ; A = 0 for the dossier size, else the interrogation size: draws the face
 pf_draw:
+    ld bc, PF_SMALL_X << 8 | PF_SMALL_Y
+; The same, with the interrogation size's top left at B, C
+pf_draw_at:
     ld (.small), a
+    ld a, b
+    ld (.x), a
+    ld a, (.small)
     or a
     ld a, PF_DOSSIER_Y
     jr z, .top
-    ld a, PF_SMALL_Y
+    ld a, c
 .top:
     ld (.y), a
     ld a, (pf_src_row)
@@ -83,8 +90,9 @@ pf_draw:
 .keep:
     ld (.third), a
     push hl
+    ld a, (.x)
+    ld e, a
     ld a, (.y)
-    ld e, PF_SMALL_X
     call l2_row
     ; LDI counts BC down too: C starts high enough never to borrow from B
     ld bc, (FACE_W / 3) << 8 | #FF
@@ -120,6 +128,7 @@ pf_draw:
     jp page_home
 
 .small:     DB 0
+.x:         DB 0
 .y:         DB 0
 .row:       DB 0
 .page:      DB 0

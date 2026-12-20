@@ -3,4 +3,5 @@
 
 next_frame:
     call gauge_tick
+    call fade_tick
     jp zoom_tick

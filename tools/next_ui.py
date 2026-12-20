@@ -11,8 +11,9 @@ is a short list of shapes, drawn by the Next itself:
         colour goes up one shade every "rows per step" rows; with scanlines,
         each shade is a pair of colours and odd rows take the darker one
 
-Writes src/next/ui_data.inc, and src/next/ui_gauge.inc for the gauges and
-the eye close-up. With captured screens (6912-byte .scr files of
+Writes src/next/ui_data.inc, src/next/ui_gauge.inc for the gauges and the
+eye close-up, and src/next/ui_closing.inc for the verdict, game over and
+high score screens. With captured screens (6912-byte .scr files of
 the ordinary screen, e.g. from tools/emu), also renders previews:
 
   python3 tools/next_ui.py [intro.scr interrogation.scr]
@@ -101,6 +102,33 @@ DOSSIER = (
     + leds(108, 150, [GREEN_LED, AMBER, LED_OFF])
     + strip(176)
 )
+
+# ---- The closing screens: verdict, game over, new high score, high scores.
+# Their text is the 128K's, on see-through paper. ----
+def banner(y, c):
+    """A lit band behind a headline: y is its first line, 18 tall."""
+    return [rect(0, y, 256, 1, GLOW_DIM), rect(0, y + 1, 256, 16, c), rect(0, y + 17, 256, 1, GLOW_DIM)]
+
+
+def glass(x, y, w, h, step):
+    return [ramp(x, y, w, h, GLASS, step, 1), rect(x, y, w, 1, GLOW_DIM), rect(x, y + h - 1, w, 1, GLOW_DIM),
+            rect(x, y, 1, h, GLOW_DIM), rect(x + w - 1, y, 1, h, GLOW_DIM)]
+
+
+def closing(*shapes):
+    return [ramp(0, 0, 256, 192, BG, 48)] + strip(0) + strip(176) + leds(222, 3, [GREEN_LED, AMBER, LED_OFF]) + \
+        [s for group in shapes for s in group]
+
+
+VERDICT_FACE = (2, 50)                   # the subject's face, interrogation size
+fx, fy = VERDICT_FACE
+VERDICT = closing(
+    [rect(fx - 2, fy - 2, 68, 100, GLOW), rect(fx - 1, fy - 1, 66, 98, 0)],
+    glass(68, 56, 184, 88, 22))
+BANNER_RIGHT, BANNER_WRONG = banner(27, GREEN_LED), banner(27, RED_LED)
+GAMEOVER = closing(banner(35, RED_LED), glass(64, 72, 128, 48, 12))
+NEW_HIGH = closing(banner(27, AMBER), glass(40, 50, 176, 76, 19))
+HISCORES = closing([rect(72, 12, 112, 1, GLOW_DIM), rect(72, 27, 112, 1, GLOW_DIM)], glass(24, 28, 208, 104, 26))
 
 # ---- The ordinary screen's colours on the console ----
 # ULA palette: ink 0-7, bright ink 8-15, paper 16-23, bright paper 24-31.
@@ -203,6 +231,17 @@ def main():
     for i in range(0, GAUGE_PX, 17):
         lines.append("    DB " + ", ".join(str(c) for c in GAUGE_ROW[i:i + 17]))
     with open(os.path.join(ROOT, "src", "next", "ui_gauge.inc"), "w") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+    lines = ["; Written by tools/next_ui.py", f"VERDICT_FACE_X EQU {VERDICT_FACE[0]}",
+             f"VERDICT_FACE_Y EQU {VERDICT_FACE[1]}"]
+    lines += asm_list("ui_verdict", VERDICT)
+    lines += asm_list("ui_banner_right", BANNER_RIGHT)
+    lines += asm_list("ui_banner_wrong", BANNER_WRONG)
+    lines += asm_list("ui_gameover", GAMEOVER)
+    lines += asm_list("ui_new_high", NEW_HIGH)
+    lines += asm_list("ui_hiscores", HISCORES)
+    with open(os.path.join(ROOT, "src", "next", "ui_closing.inc"), "w") as fh:
         fh.write("\n".join(lines) + "\n")
 
     if len(sys.argv) == 3:
