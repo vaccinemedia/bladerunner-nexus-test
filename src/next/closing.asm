@@ -36,6 +36,7 @@ closing_console:
     ld hl, ui_banner_wrong
 .banner:
     call ui_draw
+    call pf_palette                    ; the fade out left the face's colours black
     ld a, 1
     ld bc, VERDICT_FACE_X << 8 | VERDICT_FACE_Y
     call pf_draw_at
