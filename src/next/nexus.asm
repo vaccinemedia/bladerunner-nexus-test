@@ -108,7 +108,6 @@ HomeDataEnd:
     INCLUDE "eye_zoom.asm"
     INCLUDE "closing.asm"
     INCLUDE "fade.asm"
-    INCLUDE "hum.asm"
     INCLUDE "next_frame.asm"
 str_vk_file: DB "VOIGHT-KAMPFF SUBJECT FILE",0
 title_l2_pal: INCBIN "title_l2.pal"

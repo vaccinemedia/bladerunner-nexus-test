@@ -169,6 +169,7 @@ mirror_dispatch:
 
 me_p0:
     call ay_init_outro                   ; start the Vangelis-style pad
+    call use_rom_font
     xor a
     call clear_screen_attrs
     ld (mirror_line_idx), a

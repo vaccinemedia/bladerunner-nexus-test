@@ -114,7 +114,7 @@ Each `nexus.asm` asserts the limits: code must end below `#BE00`, the low-RAM va
 ### Audio
 
 - **Title / hiscore attract**: on the 128K, Arkos **AKM** player (custom `title_music.akm`), played 50 times a second by the IM 2 interrupt (`music_isr`). On the Next, an arrangement of Vangelis's *Blade Runner (End Titles)* for its three AY chips: lead, bass sequence and drums in the middle, pads either side, and echoes of the lead bouncing left then right.
-- **In-game**: simple **AY** ambient heartbeat, the beat in the middle and its echoes bouncing left, right, left. On the Next it plays on the second AY chip; on a 128K it spreads across the AY's three channels, which needs a stereo (ABC or ACB) AY, as on many clones, mods and emulators, and sounds as before in mono. It stays on channel A while a sound effect is playing. Under the interrogation, the Next adds a low hum on the third AY chip: two slightly detuned notes around 55Hz ([`src/next/hum.asm`](src/next/hum.asm)). It holds steady until the glitches start, then wavers and drops out more as they build, goes quiet while a glitch is on screen, and is gone by the BASIC crash. `HUM_VOL_A` and `HUM_VOL_B` set its volume; short **AY** clicks/chirps for UI; **beeper** PCM for win/lose stingers.
+- **In-game**: simple **AY** ambient heartbeat, the beat in the middle and its echoes bouncing left, right, left. On the Next it plays on the second AY chip; on a 128K it spreads across the AY's three channels, which needs a stereo (ABC or ACB) AY, as on many clones, mods and emulators, and sounds as before in mono. It stays on channel A while a sound effect is playing.; short **AY** clicks/chirps for UI; **beeper** PCM for win/lose stingers.
 
 ## Interrogation text
 

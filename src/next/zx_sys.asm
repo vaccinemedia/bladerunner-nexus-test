@@ -35,6 +35,7 @@ clear_screen_attrs:
 .colours:
     call ula_colours
     pop af
+    push af                            ; returned, as on the 128K: the ending relies on it
     call closing_paper
     ld hl, ATTR_BASE
     ld (hl), a
@@ -48,7 +49,9 @@ clear_screen_attrs:
     ld bc, 6143
     ld (hl), 0
     ldir
-    jp closing_console
+    call closing_console
+    pop af
+    ret
 
 ; ~69888 T @ 3.5MHz (~50 Hz) — inner loop ~16T per dec
 wait_frame:
