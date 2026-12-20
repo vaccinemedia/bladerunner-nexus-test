@@ -14,6 +14,7 @@ column. Writes:
                          face's red eye-flash colours for entries 224-255
   src/next/faces_size.inc  sizes, for placing the data
   src/next/faces.inc     where each face starts
+  src/next/face_zoom.inc where each face's eye close-up comes from
   out/faces_preview.png  every face at both sizes, and flashing
 
 Colours 0-31 are left to the console drawn round the face; the face uses
@@ -28,8 +29,18 @@ from PIL import Image
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), ".."))
 W, H = 96, 144
 ROWS_PER_PAGE = 8192 // W                # 85
-EYE_ROWS = (int(0.32 * H), int(0.375 * H))
-EYE_COLS = (int(0.33 * W), int(0.69 * W))
+# The point between each face's eyes (found with OpenCV's eye detector on the
+# paintings, checked and corrected by hand). The flash band and the close-up
+# (src/next/eye_zoom.asm) are placed round it.
+EYES = {"kira": (50, 46), "leon": (49, 49), "yuki": (49, 49), "cole": (48, 53), "reina": (48, 48),
+        "dana": (52, 45), "alex": (51, 52), "nash": (48, 48), "jude": (50, 53), "mira": (50, 49),
+        "anja": (49, 43), "sev": (49, 40), "iris": (49, 47), "marco": (48, 47), "tess": (48, 57),
+        "omar": (48, 43), "lena": (49, 45), "kai": (48, 48), "noor": (50, 46), "vic": (47, 39),
+        "esme": (48, 48), "bram": (47, 49), "suni": (49, 47), "hale": (50, 42), "pia": (49, 52),
+        "gil": (47, 47), "zoe": (51, 52), "ivo": (48, 53), "ruth": (48, 48), "eden": (48, 48),
+        "toma": (49, 44), "ada": (50, 44), "mirror": (47, 43)}
+EYE_BAND = (35, 8)                       # flash band, round the eyes
+ZOOM = (32, 16)                          # close-up, round the eyes
 UI_COLOURS = 32                          # Layer 2 colours 0-31 are the console's (tools/next_ui.py)
 EYE_BASE = 224
 SEE_THROUGH = 0xE3                       # the Next's transparent colour
@@ -54,6 +65,12 @@ def quantize(im, n):
     return list(q.getdata()), [rgb333(pal[i:i + 3]) for i in range(0, n * 3, 3)]
 
 
+def around(name, size):
+    """(x, y) of a size (w, h) box centred between the face's eyes, kept on the face."""
+    (cx, cy), (w, h) = EYES[name], size
+    return min(max(cx - w // 2, 0), W - w), min(max(cy - h // 2, 0), H - h)
+
+
 def convert(path):
     im = Image.open(path).convert("RGB")
     w, h = im.size
@@ -61,7 +78,8 @@ def convert(path):
     im = im.crop(((w - cw) // 2, 0, (w + cw) // 2, h)).resize((W, H), Image.LANCZOS)
     body, body_pal = quantize(im, EYE_BASE - UI_COLOURS)
     body = [UI_COLOURS + i for i in body]
-    box = (EYE_COLS[0], EYE_ROWS[0], EYE_COLS[1], EYE_ROWS[1])
+    x, y = around(os.path.splitext(os.path.basename(path))[0], EYE_BAND)
+    box = (x, y, x + EYE_BAND[0], y + EYE_BAND[1])
     eyes, eye_pal = quantize(im.crop(box), 256 - EYE_BASE)
     bw = box[2] - box[0]
     pix = body
@@ -100,6 +118,17 @@ def to_rgb(pix, pal, w, h):
 
 def small(pix):
     return [pix[y * W + x] for y in range(H) if y % 3 != 2 for x in range(W) if x % 3 != 2]
+
+
+def write_zoom():
+    with open(os.path.join(ROOT, "src", "next", "face_zoom.inc"), "w") as fh:
+        fh.write("; Written by tools/next_faces.py\n")
+        fh.write(f"ZOOM_W          EQU {ZOOM[0]}\n")
+        fh.write(f"ZOOM_H          EQU {ZOOM[1]}\n")
+        fh.write("; Per face: column and row of the eye close-up's top left\n")
+        fh.write("face_zoom:\n")
+        for n in names():
+            fh.write("    DB {}, {}\n".format(*around(n, ZOOM)))
 
 
 def main():
@@ -141,6 +170,7 @@ def main():
         fh.write("face_tab:\n")
         for page, off, row in table:
             fh.write(f"    DB {page}\n    DW {off}\n    DB {row}\n")
+    write_zoom()
 
     scale, gap = 2, 8
     cols = 6

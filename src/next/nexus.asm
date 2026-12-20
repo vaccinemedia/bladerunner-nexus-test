@@ -105,6 +105,7 @@ HomeDataEnd:
     INCLUDE "strings5.asm"
     INCLUDE "vhs.asm"
     INCLUDE "gauges.asm"
+    INCLUDE "eye_zoom.asm"
     INCLUDE "next_frame.asm"
 str_vk_file: DB "VOIGHT-KAMPFF SUBJECT FILE",0
 title_l2_pal: INCBIN "title_l2.pal"

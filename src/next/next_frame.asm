@@ -2,4 +2,5 @@
 ; (frame_hook.inc) before the game state's own work.
 
 next_frame:
-    jp gauge_tick
+    call gauge_tick
+    jp zoom_tick

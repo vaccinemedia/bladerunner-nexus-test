@@ -1,4 +1,5 @@
 ; Written by tools/next_ui.py
+UI_FRAME EQU 20
 UI_TRACK EQU 13
 UI_NEEDLE EQU 19
 UI_GAUGE_RED EQU 31

@@ -11,7 +11,8 @@ is a short list of shapes, drawn by the Next itself:
         colour goes up one shade every "rows per step" rows; with scanlines,
         each shade is a pair of colours and odd rows take the darker one
 
-Writes src/next/ui_data.inc, and src/next/ui_gauge.inc for the gauges. With captured screens (6912-byte .scr files of
+Writes src/next/ui_data.inc, and src/next/ui_gauge.inc for the gauges and
+the eye close-up. With captured screens (6912-byte .scr files of
 the ordinary screen, e.g. from tools/emu), also renders previews:
 
   python3 tools/next_ui.py [intro.scr interrogation.scr]
@@ -194,7 +195,8 @@ def main():
     with open(os.path.join(ROOT, "src", "next", "ui_data.inc"), "w") as fh:
         fh.write("\n".join(lines) + "\n")
 
-    lines = ["; Written by tools/next_ui.py", f"UI_TRACK EQU {GAUGE_TRACK}", f"UI_NEEDLE EQU {GAUGE_NEEDLE}",
+    lines = ["; Written by tools/next_ui.py", f"UI_FRAME EQU {GLOW_DIM}",
+             f"UI_TRACK EQU {GAUGE_TRACK}", f"UI_NEEDLE EQU {GAUGE_NEEDLE}",
              f"UI_GAUGE_RED EQU {GAUGE_RED}", f"UI_RED_HI EQU {byte333(PAL[GAUGE_RED])}",
              f"UI_RED_LO EQU {byte333(GAUGE_RED_DIM)}", "; Gauge colours along the bar, one per pixel",
              "ui_gauge_row:"]
