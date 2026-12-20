@@ -23,6 +23,7 @@ page_in:
 ; the closing screens get theirs drawn behind (closing.asm).
 clear_screen_attrs:
     push af
+    call fade_check
     call layer2_off
     ld a, (game_state)
     ld hl, ui_ula_pal

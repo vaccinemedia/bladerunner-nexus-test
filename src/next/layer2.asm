@@ -21,23 +21,23 @@ layer2_init:
 
 ; Shows the title picture (banks 8-10, loaded by the NEX loader)
 layer2_title:
+    call title_colours
+    xor a
+    ld (fade_l2), a
+    ld a, L2_BANK
+    jr layer2_show
+
+title_colours:
     nextreg NR_PAL_CTRL, PAL_L2
     nextreg NR_PAL_INDEX, 0
     ld hl, title_l2_pal
     ld b, 0
-.pal:
-    ld a, (hl)
-    inc hl
-    nextreg NR_PAL_VALUE9, a
-    ld a, (hl)
-    inc hl
-    nextreg NR_PAL_VALUE9, a
-    djnz .pal
-    ld a, L2_BANK
-    jr layer2_show
+    jp pal_load9
 
 ; Shows the game's Layer 2 screen: the console and the subject's face
 layer2_game:
+    ld a, 1
+    ld (fade_l2), a
     ld a, L2_GAME_BANK
 layer2_show:
     nextreg NR_L2_BANK, a

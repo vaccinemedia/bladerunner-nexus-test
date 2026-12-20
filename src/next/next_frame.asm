@@ -2,6 +2,7 @@
 ; (frame_hook.inc) before the game state's own work.
 
 next_frame:
+    call fade_in_tick
     call gauge_tick
     call fade_tick
     jp zoom_tick

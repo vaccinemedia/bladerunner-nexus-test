@@ -160,14 +160,7 @@ pf_palette:
     nextreg NR_PAL_CTRL, PAL_L2
     nextreg NR_PAL_INDEX, UI_COLOURS
     ld b, 256 - UI_COLOURS
-.pal:
-    ld a, (hl)
-    inc hl
-    nextreg NR_PAL_VALUE9, a
-    ld a, (hl)
-    inc hl
-    nextreg NR_PAL_VALUE9, a
-    djnz .pal
+    call pal_load9
     ld de, -(256 - FACE_EYE_BASE) * 2
     add hl, de
     ld de, eye_norm

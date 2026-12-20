@@ -73,24 +73,30 @@ ui_colours:
     nextreg NR_PAL_INDEX, 0
     ld hl, ui_l2_pal
     ld b, UI_COLOURS
-.pal:
+; HL = B colours to load, dimmed if a fade is under way (fade.asm)
+pal_load9:
     ld a, (hl)
     inc hl
-    nextreg NR_PAL_VALUE9, a
-    ld a, (hl)
+    ld e, (hl)
     inc hl
+    call fade_scale
     nextreg NR_PAL_VALUE9, a
-    djnz .pal
+    ld a, e
+    nextreg NR_PAL_VALUE9, a
+    djnz pal_load9
     ret
 
 ; HL = 32 colours for the ordinary screen: ink, bright ink, paper, bright paper
 ula_colours:
+    ld (ula_src), hl
     nextreg NR_PAL_CTRL, PAL_ULA
     nextreg NR_PAL_INDEX, 0
     ld b, 32
 .pal:
     ld a, (hl)
     inc hl
+    ld e, a
+    call fade_scale
     nextreg NR_PAL_VALUE8, a
     djnz .pal
     ret
